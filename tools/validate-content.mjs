@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Content check for Road to 2000. Replays every repertoire line, trap, alternative move, lesson position,
+// Content check for chessroads. Replays every repertoire line, trap, alternative move, lesson position,
 // puzzle and encyclopedia line with the app's own chess code, and checks the 24-week plan's references.
 //
 //   node tools/validate-content.mjs            # fast checks (a few seconds)

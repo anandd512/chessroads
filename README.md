@@ -1,4 +1,4 @@
-# Road to 2000 – chess trainer
+# chessroads – chess trainer
 
 A self-contained, installable web app that takes an improving player from about 1600 to 2000 in 24 weeks. Each day you open it, do one 30–45 minute session (tactics, an opening line, a lesson, or a game to play and review), and the plan moves on.
 
@@ -135,6 +135,7 @@ Fixes from [PRODUCT_REVIEW.md](PRODUCT_REVIEW.md); IDs refer to that document.
 - B39: Starting-level picker; provisional rating display.
 - B40: "Check line" with no moves explains what to do.
 - B41: Find-the-move exercises can be retried after "Show answer".
+- Renamed: the app is now called **chessroads** (title, install name, brand, backup file names). Progress saved under the old name moves over automatically. The courses keep their names (Road to 1600 / 2000 / 2400).
 - Removed: the "Saving your progress" panel and the linked save-file feature (auto-saving to a file on disk). Backups now use Export / Load on the Progress page.
 - Polish: gender-neutral wording, a list-style "What's new", accurate puzzle counts, an unrated display until the first rated puzzle, a backup reminder, courses moved to the bottom of Home, labelled lesson parts (Read · Demo · Find · Quiz · Drill), a rating chart with dates and gridlines, a "Full line" toggle on repertoire tiles, unbiased shuffling, and no third-party brand names in the UI.
 

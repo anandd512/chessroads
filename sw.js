@@ -1,8 +1,8 @@
-// Road to 2000 service worker.
+// chessroads service worker.
 // - The page (index.html) is network-first, so a new deploy shows up on the next load; the cached copy is used offline.
 // - Icons, the manifest and Google Fonts are cache-first.
 // - Nothing else is cached, so the cache can't grow without limit.
-const C = 'road2000-v3';
+const C = 'chessroads-v4';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 

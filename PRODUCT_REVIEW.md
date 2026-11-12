@@ -1,4 +1,4 @@
-# Road to 2000: product and UX review
+# chessroads: product and UX review
 
 **Date:** 12 Nov 2026
 **Version reviewed:** APP_VERSION 3.0 / schema 3. Files: `index.html`, `sw.js`, `manifest.webmanifest`
