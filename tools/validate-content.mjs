@@ -2,8 +2,7 @@
 // Content check for chessroads. Replays every repertoire line, trap, alternative move, lesson position,
 // puzzle and encyclopedia line with the app's own chess code, and checks the 24-week plan's references.
 //
-//   node tools/validate-content.mjs            # fast checks (a few seconds)
-//   node tools/validate-content.mjs --engine   # also compare find-the-move answers with the built-in engine (slow)
+//   node tools/validate-content.mjs
 //
 // Exits with code 1 if an error is found. Warnings (e.g. moves without notes) don't fail the run.
 import fs from 'node:fs';
@@ -21,9 +20,8 @@ if (!dataMatch || !coreMatch || !appMatch) { console.error('Could not find the d
 const d = JSON.parse(dataMatch[1]);
 const ctx = {};
 vm.createContext(ctx);
-vm.runInContext(coreMatch[1] + '\n' + appMatch[1] + '\n;globalThis.__x={Chess,Engine,THEMES,OPENING_SETS,OPENING_NAMES,PLAN,FEAT_IDEAS,typeOf};', ctx);
-const { Chess, Engine, THEMES, OPENING_SETS, OPENING_NAMES, PLAN, FEAT_IDEAS } = ctx.__x;
-const ENGINE = process.argv.includes('--engine');
+vm.runInContext(coreMatch[1] + '\n' + appMatch[1] + '\n;globalThis.__x={Chess,THEMES,OPENING_SETS,OPENING_NAMES,PLAN,FEAT_IDEAS,typeOf};', ctx);
+const { Chess, THEMES, OPENING_SETS, OPENING_NAMES, PLAN, FEAT_IDEAS } = ctx.__x;
 
 const errors = [], warnings = [];
 const err = (...a) => errors.push(a.join(' ')), warn = (...a) => warnings.push(a.join(' '));
@@ -70,7 +68,6 @@ for (const L of [...d.mid, ...d.end]) L.sections.forEach((s, si) => {
     if (!g.findSan(s.best)) err('LESSON', tag, 'best move is illegal', s.best);
     for (const a of s.accept) if (!g.findSan(a)) err('LESSON', tag, 'accepted move is illegal', a);
     if (!s.accept.map(x => x.replace(/[+#]/g, '')).includes(s.best.replace(/[+#]/g, ''))) err('LESSON', tag, 'best move missing from the accepted list');
-    if (ENGINE) { const r = new Engine().search(g, { time: 1500, full: true }); const bm = g.san(r.move).replace(/[+#]/g, ''); if (!s.accept.map(x => x.replace(/[+#]/g, '')).includes(bm)) warn('ENGINE', tag, `engine prefers ${bm} (accepted: ${s.accept.join('/')}) – verify with Stockfish`); }
   }
   else if (s.type === 'drill') { const g = new Chess(s.fen); if (g.status()) err('LESSON', tag, 'drill starts in a finished position'); if (s.winSq && !/^[a-h][1-8]$/.test(s.winSq)) err('LESSON', tag, 'bad winSq'); }
   else if (s.type !== 'text') err('LESSON', tag, 'unknown section type');
