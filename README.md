@@ -10,7 +10,7 @@
 
 Most improving players don't lack chess material. They lack a **plan**. They bounce between random puzzles, opening videos and blitz games, and their rating stalls.
 
-chessroads replaces that with a simple daily habit. Open it, do today's session (about 30–45 minutes), and the plan moves on. Each session mixes the things that actually move a rating between roughly 1600 and 2000:
+chessroads replaces that with a simple daily habit. Open it, do today's session (about 30 minutes), and the plan moves on. Each session mixes the things that actually move a rating between roughly 1600 and 2000:
 
 - **Tactics:** pattern recognition, trained theme by theme.
 - **An opening repertoire:** learned through ideas, not memorisation.
@@ -25,7 +25,7 @@ You never have to decide what to study next.
 | | |
 |---|---|
 | **A plan, not a library** | A 24-week road with a theme and a checkpoint every week (for example "No one-move blunders all week", "Hold the Philidor draw", "Rapid ~1800"). Short on time? End the session early and unfinished study moves to next time. |
-| **It explains, not just marks** | Play a wrong move in a puzzle and the coach shows the reply that refutes it, and why. Every move you play in the repertoire comes with a reason. |
+| **It explains, not just marks** | Play a wrong move in a puzzle and Stockfish shows the reply that refutes it, and why. Every move you play in the repertoire comes with a reason. |
 | **Built to stick** | Missed puzzles and learned opening lines come back on a spaced-repetition schedule, so what you learn this week is still there in month five. |
 | **Free and private** | No account, no sign-up, no ads. Your progress stays in your own browser, and you can export it any time. |
 | **Works anywhere** | It's a web page: open it on a laptop, tablet or phone. |
@@ -49,8 +49,8 @@ For everything outside the repertoire there's an **opening encyclopedia** of 3,8
 ### Middlegame: plans for quiet positions
 Twelve lessons on the thinking routine that prevents blunders, piece activity, pawn structures, open files and outposts, good and bad bishops, attacking the king, defence, when to trade, practical play, and model games. They are taught through reading, demos, quizzes and find-the-move positions. The find-the-move answers are checked with Stockfish.
 
-### Endgames: learn it, then prove it against the engine
-Eight lessons cover basic mates, opposition and key squares, the rule of the square, breakthroughs, Lucena and Philidor, queen against pawn, and triangulation. Most of them end with **drills you play against the built-in engine**: mate with king and rook in 30 moves, win the Lucena, hold the Philidor draw.
+### Endgames: learn it, then prove it against Stockfish
+Eight lessons cover basic mates, opposition and key squares, the rule of the square, breakthroughs, Lucena and Philidor, queen against pawn, and triangulation. Most of them end with **drills you play against Stockfish**: mate with king and rook in 30 moves, win the Lucena, hold the Philidor draw.
 
 ## How a week works
 
@@ -84,19 +84,20 @@ Players rated roughly **1400–1900** online who want structure and steady progr
 chessroads is a single static page with no build step and no server.
 
 ```
-index.html                  The whole app: styles, chess rules, engine, UI and all content
+index.html                  The whole app: styles, chess rules, UI and all content
+engine/                     Stockfish 19 light (single-threaded WebAssembly build) and its GPL licence
 icon-192.png                Favicon
 tools/validate-content.mjs  Content checker (development only)
 .nojekyll                   Tells GitHub Pages to serve the files as they are
 PRODUCT_REVIEW.md           Product and UX review
 ```
 
-**Run locally:** open `index.html` in a browser, or serve the folder with any static server.
+**Run locally:** serve the folder with any static web server, for example `npx serve` or `python -m http.server`, and open the address it prints. Opening `index.html` straight from disk works for everything except the engine features, because browsers don't start engine workers from local files.
 
 **Publish on GitHub Pages:** in the repository go to **Settings › Pages**, set **Source** to *Deploy from a branch*, choose `main` and `/ (root)`, and save. The site appears at `https://<user>.github.io/<repo>/` within a minute or two.
 
 **How it's built:**
-- The chess rules and a small alpha-beta engine run in the page. The engine runs in a Web Worker, so the page stays responsive while it thinks.
+- Move checking uses the app's own chess-rules code. Move search uses **Stockfish 19 light** (about 1.8 MB), which runs in your browser in a Web Worker. It loads the first time a board screen needs it, is then cached, and never freezes the page. It powers puzzle refutations, find-the-move feedback, the endgame drills and the engine hint. The single-threaded build needs no special server headers, so it works on GitHub Pages as is.
 - All content (repertoire, traps, lessons, puzzles, encyclopedia) is embedded as JSON in `index.html`, in the `<script id="data">` block.
 - Progress lives in `localStorage` and is upgraded automatically when the format changes.
 
@@ -110,4 +111,4 @@ It replays every line, puzzle and lesson position with the app's own chess code 
 
 ## Credits
 
-Puzzles from the [Lichess open database](https://database.lichess.org/) (CC0). Opening names follow the standard ECO classification. Lesson answers checked with [Stockfish](https://stockfishchess.org/).
+Puzzles from the [Lichess open database](https://database.lichess.org/) (CC0). Opening names follow the standard ECO classification. Engine: [Stockfish](https://stockfishchess.org/) 19, via the [stockfish.js](https://github.com/nmrugg/stockfish.js) WebAssembly build, licensed under the GNU GPL v3 (see `engine/COPYING.txt`; source code is available at those links).
