@@ -27,7 +27,7 @@ You never have to decide what to study next.
 | **A plan, not a library** | A 24-week road with a theme and a checkpoint every week (for example "No one-move blunders all week", "Hold the Philidor draw", "Rapid ~1800"). Short on time? End the session early and unfinished study moves to next time. |
 | **It explains, not just marks** | Play a wrong move in a puzzle and Stockfish shows the reply that refutes it, and why. Every move you play in the repertoire comes with a reason. |
 | **Built to stick** | Missed puzzles and learned opening lines come back on a spaced-repetition schedule, so what you learn this week is still there in month five. |
-| **Free and private** | No account, no sign-up, no ads. Your progress stays in your own browser, and you can export it any time. |
+| **Free and private** | No ads, and no account needed: your progress is saved in your browser. If you want it on every device, sign in with Google, Microsoft or a code sent to your email (no password) and it syncs. |
 | **Works anywhere** | It's a web page: open it on a laptop, tablet or phone. |
 
 ## What you train
@@ -75,19 +75,22 @@ Players rated roughly **1400–1900** online who want structure and steady progr
 2. Pick your rating on the welcome card and press **Got it**.
 3. Do today's session. Come back tomorrow for the next one.
 
-**Your progress** is saved automatically in the browser you use. To move it to another device or keep a backup, use **Progress › Backup › Export progress**, then **Load progress file** on the other device. Loading merges progress, so nothing completed is lost.
+**Your progress** is saved automatically in the browser you use. To use it on several devices, open **Progress › Account › Sign in** and choose Google, Microsoft or your email. With email, you type in a 6-digit code we send you; there is no password. Progress on each device is merged into your account, so nothing completed is lost. You can sign out (and clear a shared computer) or delete your account from the same place.
+
+Without an account, use **Progress › Backup › Export progress** to keep a copy, then **Load progress file** on another device. Loading merges progress too.
 
 ---
 
 ## For developers
 
-chessroads is a single static page with no build step and no server.
+chessroads is a single static page with no build step. Accounts and sync are optional and come from a small Azure Functions backend in `backend/`. With no backend configured, the page hides every account feature.
 
 ```
 index.html                  The whole app: styles, chess rules, UI and all content
 engine/                     Stockfish 19 light (single-threaded WebAssembly build) and its GPL licence
 icon-192.png                Favicon
 tools/validate-content.mjs  Content checker (development only)
+backend/                    Azure Functions: passwordless sign-in and progress sync (see backend/README.md)
 .nojekyll                   Tells GitHub Pages to serve the files as they are
 PRODUCT_REVIEW.md           Product and UX review
 ```
@@ -99,7 +102,8 @@ PRODUCT_REVIEW.md           Product and UX review
 **How it's built:**
 - Move checking uses the app's own chess-rules code. Move search uses **Stockfish 19 light** (about 1.8 MB), which runs in your browser in a Web Worker. It loads the first time a board screen needs it, is then cached, and never freezes the page. It powers puzzle refutations, find-the-move feedback, the endgame drills and the engine hint. The single-threaded build needs no special server headers, so it works on GitHub Pages as is.
 - All content (repertoire, traps, lessons, puzzles, encyclopedia) is embedded as JSON in `index.html`, in the `<script id="data">` block.
-- Progress lives in `localStorage` and is upgraded automatically when the format changes.
+- Progress lives in `localStorage` and is upgraded automatically when the format changes. When you are signed in, it is also saved to your account. Each save sends the version it last saw; if another device saved in between, the page fetches that copy, merges it (completed items from both sides are kept) and saves again.
+- Sign-in: Google and Microsoft use a standard OpenID Connect redirect, and the backend checks the ID token's signature, audience, issuer and nonce. Email uses a 6-digit one-time code sent through Azure Communication Services. To turn accounts on, deploy `backend/` and set `API_DEFAULT` in `index.html` to its `/api` address. [backend/README.md](backend/README.md) has the steps, including setting up the Google and Microsoft client IDs.
 
 **After editing content**, run the checker:
 

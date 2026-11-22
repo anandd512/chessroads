@@ -1,0 +1,7 @@
+# Backend (Azure Functions)
+backend/node_modules/
+backend/dist/
+backend/local.settings.json
+*.log
+.DS_Store
+Thumbs.db
