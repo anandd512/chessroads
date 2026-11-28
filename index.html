@@ -607,9 +607,16 @@ function accountSection(){const wrap=h('div');wrap.append(h('h2',null,'Account')
   if(AUTH){const u=AUTH.user||{};const via=(u.providers||[]).map(p=>PROVIDER_NAMES[p]||p).join(', ');
     wrap.append(h('div',{class:'tile account'},h('div',null,h('b',null,accountLabel()),h('div',{class:'muted',style:'font-size:.9rem'},'Progress syncs across every device you sign in on.'+(via?' Sign-in methods used: '+via+'.':''))),
       h('div',{class:'row'},h('button',{class:'btn small',onclick:signOutFlow},'Sign out'),h('button',{class:'btn small danger',onclick:deleteAccountFlow},'Delete account'))));}
-  else wrap.append(h('div',{class:'tile account'},h('div',null,h('b',null,'Sync across your devices'),h('div',{class:'muted',style:'font-size:.9rem'},'Sign in with Google, Microsoft or a code sent to your email. No password. Progress in this browser is added to your account.')),
-    h('div',{class:'row'},h('button',{class:'btn small primary',onclick:signInDialog},'Sign in'))));
+  else{const desc=h('div',{class:'muted',style:'font-size:.9rem'},signInMethodsText(AUTH_CFG));
+    if(!AUTH_CFG)authConfig().then(c=>{desc.textContent=signInMethodsText(c);}).catch(()=>{});
+    wrap.append(h('div',{class:'tile account'},h('div',null,h('b',null,'Sync across your devices'),desc),
+      h('div',{class:'row'},h('button',{class:'btn small primary',onclick:signInDialog},'Sign in'))));}
   return wrap;}
+// Names only the sign-in methods the backend has switched on, e.g. "Sign in with a code sent to your email."
+function signInMethodsText(c){const tail=' No password. Progress in this browser is added to your account.';if(!c)return 'Sign in to keep your progress in an account.'+tail;
+  const m=[c.google&&'Google',c.microsoft&&'Microsoft',c.email&&'a code sent to your email'].filter(Boolean);
+  if(!m.length)return 'Sign-in isn’t available right now. Your progress is still saved in this browser.';
+  return 'Sign in with '+(m.length>1?m.slice(0,-1).join(', ')+' or '+m[m.length-1]:m[0])+'.'+tail;}
 
 // ---- dom helpers ----
 function h(tag,attrs,...kids){const e=document.createElement(tag);if(attrs)for(const k in attrs){const v=attrs[k];if(v==null||v===false)continue;if(k==='class')e.className=v;else if(k==='html')e.innerHTML=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?'':v);}
