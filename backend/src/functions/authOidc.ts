@@ -25,7 +25,7 @@ app.http('authOidc', {
   methods: ['POST'],
   authLevel: 'anonymous',
   route: 'auth/oidc',
-  handler: route('authOidc', async (request) => {
+  handler: route('authOidc', async (request, context) => {
     const body = await readJson<{ provider?: unknown; idToken?: unknown; nonce?: unknown }>(request)
     const idToken = typeof body.idToken === 'string' ? body.idToken : ''
     const nonce = typeof body.nonce === 'string' ? body.nonce : ''
@@ -36,6 +36,7 @@ app.http('authOidc', {
     const verified = provider === 'google' ? await verifyGoogle(idToken, nonce) : await verifyMicrosoft(idToken, nonce)
 
     const user = await signIn({ provider, ...verified })
+    context.log(`funnel ${provider}_signed_in`)
     return { status: 200, jsonBody: { token: await issueSession(user.id), user: publicUser(user) } }
   })
 })

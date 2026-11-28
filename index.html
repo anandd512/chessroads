@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#1d2433"><meta name="description" content="chessroads – a free, guided 24-week chess training plan: tactics, an opening repertoire, middlegame plans and endgames, in your browser."><link rel="icon" href="icon-192.png">
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.azurewebsites.net http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#1d2433"><meta name="description" content="chessroads – a free, guided 24-week chess training plan: tactics, an opening repertoire, middlegame plans and endgames, in your browser."><link rel="icon" href="icon-192.png">
 <title>chessroads – chess trainer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
@@ -164,6 +164,16 @@ main{padding:16px 14px calc(96px + env(safe-area-inset-bottom,0px))}
 .linkbtn{background:none;border:0;padding:4px 0;font:inherit;font-size:.9rem;color:var(--brass-ink);text-decoration:underline;cursor:pointer}.linkbtn:disabled{color:var(--muted);text-decoration:none;cursor:default}
 .brand .acct .linkbtn{padding:2px 0;border-radius:0;background:none;color:var(--brass-ink);font-size:.8rem;font-weight:500;text-align:left;overflow-wrap:anywhere}
 .account{display:flex;flex-direction:column;gap:12px;max-width:68ch}
+.modal .row.stack{flex-direction:column-reverse;align-items:stretch}  /* several choices: full width, the main one on top, Cancel last */
+.btn.solid-danger{background:var(--bad);border-color:var(--bad);color:var(--surface)}
+.linkbtn.danger{color:var(--bad)}
+.fine{font-size:.85rem;color:var(--muted)}.fine a{color:inherit}.auth .fine{margin-top:4px;line-height:1.45}
+.syncstate.bad{color:var(--bad)}
+.minor{font-size:.9rem;margin:4px 0 8px;color:var(--muted);font-weight:600}
+.ids{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-direction:column;gap:6px}
+.ids li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+.ids .who{display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}
+.returning{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:0 0 12px;margin-bottom:4px;border-bottom:1px solid var(--line);font-weight:600}
 
 @media (max-width:900px){.courses{grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:16px}.course{padding:8px 10px}.course small{display:none}.course .split{flex-direction:column;align-items:flex-start;gap:4px}.course b{font-size:.85rem}.course .tag{font-size:.7rem;padding:1px 6px}.tabs{display:flex;width:100%}.tab{flex:1;padding:8px 6px;font-size:.88rem}.var{grid-template-columns:1fr auto}.var .row{grid-column:1/-1}.toast{bottom:calc(90px + env(safe-area-inset-bottom,0px))}}
 </style></head>
@@ -472,47 +482,78 @@ let AC=null;function snd(kind){if(!PR.set.sound)return;try{AC=AC||new (window.Au
 function localSave(){mem=PR;try{localStorage.setItem(KEY,JSON.stringify(PR));}catch(e){}}
 // ---- account & sync ----
 // Signing in is optional. Signed in, progress is kept in your account (the Azure backend in backend/) and merged
-// across devices; signed out, it stays in this browser as before. Sign-in methods: Google and Microsoft (a standard
-// OpenID Connect redirect; the server verifies the ID token) and a one-time code sent by email. No passwords.
+// across devices; signed out, it stays in this browser as before. Sign-in methods: Microsoft (a standard OpenID
+// Connect redirect; the server verifies the ID token) and a one-time code sent by email. No passwords. Google is
+// supported by the same code but stays hidden until the backend has a Google client ID.
 // API_DEFAULT is the deployed Function App's /api address; while it's empty, everything account-related is hidden.
 // To try a local backend: localStorage.setItem('chessroads_api','http://localhost:7071/api') and reload.
 const API_DEFAULT='https://chessroadsad-func.azurewebsites.net/api';
 const API_BASE=(()=>{let o='';try{o=localStorage.getItem('chessroads_api')||'';}catch(e){}return (o||API_DEFAULT).replace(/\/+$/,'');})();
-const AUTH_KEY='chessroads_auth',OIDC_KEY='chessroads_oidc';
+const AUTH_KEY='chessroads_auth',OIDC_KEY='chessroads_oidc',SYNCED_KEY='chessroads_synced';
+const PRIVACY_URL='privacy.html';
 let AUTH=(()=>{try{const v=JSON.parse(localStorage.getItem(AUTH_KEY)||'null');return v&&v.token?v:null;}catch(e){return null;}})();
 let CLOUD=null,cloudBusy=false,cloudPending=false,cloudTimer=null,CUR='home',CLOUD_ETAG=null,lastPull=0,OIDC_RESULT=null,AUTH_CFG=null;
+// Sync health, shown in the sidebar, on the Progress screen and (once per problem) as a message.
+const SYNC={ok:true,at:(()=>{try{return +localStorage.getItem(SYNCED_KEY)||0;}catch(e){return 0;}})(),warned:false};
 function storeAuth(a){AUTH=a;try{if(a)localStorage.setItem(AUTH_KEY,JSON.stringify(a));else localStorage.removeItem(AUTH_KEY);}catch(e){}}
-async function api(path,{method='GET',body,timeout=20000}={}){const headers={};if(body!==undefined)headers['Content-Type']='application/json';if(AUTH)headers.Authorization='Bearer '+AUTH.token;
+async function api(path,{method='GET',body,timeout=20000,keepalive=false}={}){const headers={};if(body!==undefined)headers['Content-Type']='application/json';if(AUTH)headers.Authorization='Bearer '+AUTH.token;
+  const payload=body!==undefined?JSON.stringify(body):undefined;
   const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),timeout);let res;
-  try{res=await fetch(API_BASE+path,{method,headers,body:body!==undefined?JSON.stringify(body):undefined,signal:ctl.signal});}
+  // keepalive lets a request finish after the tab closes, but browsers cap its body at 64 KB.
+  try{res=await fetch(API_BASE+path,{method,headers,body:payload,signal:ctl.signal,keepalive:keepalive&&(!payload||payload.length<60000)});}
   catch(e){throw Object.assign(new Error('Can’t reach chessroads right now. Check your connection and try again.'),{status:0});}finally{clearTimeout(t);}
   let data=null;try{data=await res.json();}catch(e){}
   if(!res.ok)throw Object.assign(new Error((data&&data.error)||'Something went wrong. Please try again.'),{status:res.status,data});
   return data;}
 async function authConfig(){if(!AUTH_CFG)AUTH_CFG=await api('/auth/config');return AUTH_CFG;}
+// Anonymous sign-in funnel steps (see backend/README.md). Never blocks or fails the UI.
+function track(name){if(!API_BASE)return;try{fetch(API_BASE+'/event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name}),keepalive:true}).catch(()=>{});}catch(e){}}
 // The account's copy of your progress. Every save sends the version it last saw (etag); if another device saved
 // in between, the server says so, and we fetch, merge (mergeState keeps everything completed on either side) and retry.
 const AZURE={
   async pull(){const d=await api('/progress');CLOUD_ETAG=d.etag;lastPull=Date.now();return d.json?JSON.parse(d.json):null;},
-  async push(){for(let i=0;;i++){try{const d=await api('/progress',{method:'PUT',body:{json:JSON.stringify(PR),etag:CLOUD_ETAG}});CLOUD_ETAG=d.etag;return;}
+  async push(opts={}){for(let i=0;;i++){try{const d=await api('/progress',{method:'PUT',body:{json:JSON.stringify(PR),etag:CLOUD_ETAG},keepalive:!!opts.keepalive});CLOUD_ETAG=d.etag;return;}
     catch(e){if(e.status!==409||i>=3)throw e;mergeRemote(await AZURE.pull());}}}};
 function mergeRemote(remote){if(!remote||typeof remote!=='object')return;const before=JSON.stringify(PR);PR=mergeState(PR,remote);localSave();if(JSON.stringify(PR)!==before&&(CUR==='home'||CUR==='progress'))go(CUR);}
 function setSync(t){document.querySelectorAll('.sync').forEach(e=>e.textContent=t);}
 function save(){PR.updatedAt=Date.now();if(PR.rhist.length>400)PR.rhist=PR.rhist.slice(-400);localSave();if(CLOUD){clearTimeout(cloudTimer);cloudTimer=setTimeout(pushCloud,2500);}}
-async function pushCloud(){if(!CLOUD)return;if(cloudBusy){cloudPending=true;return;}cloudBusy=true;cloudTimer=null;
-  try{await CLOUD.push();setSync(saveStatusText());}catch(e){if(e.status===401&&CLOUD===AZURE)sessionEnded();else setSync('Saved on this device (sync paused)');}
+function syncOk(){SYNC.ok=true;SYNC.warned=false;SYNC.at=Date.now();try{localStorage.setItem(SYNCED_KEY,String(SYNC.at));}catch(e){}refreshSaveUI();}
+function syncFailed(){const was=SYNC.ok;SYNC.ok=false;refreshSaveUI();
+  if(was&&!SYNC.warned&&CLOUD===AZURE){SYNC.warned=true;toast(navigator.onLine===false?'You’re offline. Progress is saved on this device and will sync when you’re back online.':'Couldn’t sync just now. Progress is saved on this device; we’ll keep trying.');}}
+async function pushCloud(opts){if(!CLOUD)return;if(cloudBusy){cloudPending=true;return;}cloudBusy=true;clearTimeout(cloudTimer);cloudTimer=null;
+  try{await CLOUD.push(opts);syncOk();}catch(e){if(e.status===401&&CLOUD===AZURE)sessionEnded();else syncFailed();}
   cloudBusy=false;if(cloudPending){cloudPending=false;pushCloud();}}
 async function cloudIdle(){for(let i=0;i<40&&cloudBusy;i++)await later(250);}
 async function flushCloud(){if(!CLOUD)return;const due=!!cloudTimer||cloudPending;clearTimeout(cloudTimer);cloudTimer=null;await cloudIdle();if(due)await pushCloud();await cloudIdle();}
-async function syncNow(){if(!CLOUD)return;try{mergeRemote(await CLOUD.pull());}catch(e){if(e.status===401&&CLOUD===AZURE)sessionEnded();else setSync('Saved on this device (sync paused)');return;}await pushCloud();}
-function dropSession(){storeAuth(null);CLOUD=null;CLOUD_ETAG=null;clearTimeout(cloudTimer);cloudTimer=null;refreshSaveUI();}
+async function syncNow(){if(!CLOUD)return;try{mergeRemote(await CLOUD.pull());}catch(e){if(e.status===401&&CLOUD===AZURE)sessionEnded();else syncFailed();return;}await pushCloud();}
+function dropSession(){storeAuth(null);CLOUD=null;CLOUD_ETAG=null;clearTimeout(cloudTimer);cloudTimer=null;SYNC.ok=true;refreshSaveUI();}
 function sessionEnded(){dropSession();toast('Your sign-in has expired. Sign in again to keep syncing.');if(CUR==='progress')go(CUR);}
-async function signedIn(d){storeAuth({token:d.token,user:d.user});CLOUD=AZURE;CLOUD_ETAG=null;setSync('Syncing…');await syncNow();refreshSaveUI();
-  if(CUR==='home'||CUR==='progress')go(CUR);toast('Signed in as '+accountLabel()+'.');}
-function accountLabel(){const u=AUTH&&AUTH.user||{};return u.email||u.name||'your account';}
-// Leaving the tab saves straight away; coming back after a while picks up what other devices saved.
-document.addEventListener('visibilitychange',()=>{if(!CLOUD)return;if(document.visibilityState==='hidden'){if(cloudTimer){clearTimeout(cloudTimer);pushCloud();}}
+function accountLabel(){const u=AUTH&&AUTH.user||{};return u.email||u.name||(u.identities&&u.identities[0]&&u.identities[0].label)||'your account';}
+// What counts as "has progress", and a one-line summary of it for the questions below.
+function hasProgress(S){return !!S&&(Object.keys(S.puz||{}).length>0||(S.plan&&S.plan.idx>0)||Object.keys(S.lines||{}).length>0||Object.values(S.lessons||{}).some(x=>x&&(x.complete||(x.done||[]).length)));}
+function progressSummary(S){const n=Object.keys(S.puz||{}).length,w=Math.min(24,Math.floor(((S.plan&&S.plan.idx)||0)/7)+1);return 'week '+w+', '+n.toLocaleString()+' puzzle'+(n===1?'':'s');}
+// Signing in: pull the account's copy first. If this browser holds progress that didn't come from this account
+// (someone else's on a shared computer, or work done before ever signing in) and the account has its own, ask
+// before combining them. Combining never loses anything; "use my account only" replaces this browser's copy.
+async function signedIn(d){storeAuth({token:d.token,user:d.user});CLOUD=AZURE;CLOUD_ETAG=null;setSync('Syncing…');
+  let remote=null,pulled=false;try{remote=await AZURE.pull();pulled=true;}catch(e){if(e.status===401){sessionEnded();return;}}
+  if(pulled&&remote&&hasProgress(remote)&&hasProgress(PR)&&PR.owner!==d.user.id){
+    const fromOther=PR.owner&&PR.owner!==d.user.id;
+    const v=await choose(fromOther?'This browser has someone else’s progress':'Add this browser’s progress to your account?',
+      h('div',null,h('p',null,'This browser: '+progressSummary(PR)+'. Your account: '+progressSummary(remote)+'.'),
+        h('p',null,fromOther?'It looks like it came from a different account. Add it to yours only if it’s really your work.':'Adding it keeps everything you’ve done in both places.')),
+      [['account','Use my account only'],['combine','Add it to my account','primary']],{cancel:'Don’t sign in'});
+    if(!v){dropSession();toast('You’re not signed in. Nothing was changed.');return;}
+    if(v==='account'){const keep={seenVersion:PR.seenVersion,welcomed:true};PR=Object.assign(migrate(remote),keep);localSave();}
+    else mergeRemote(remote);}
+  else if(remote)mergeRemote(remote);
+  PR.owner=d.user.id;PR.updatedAt=Date.now();localSave();
+  if(pulled)await pushCloud();else syncFailed();
+  refreshSaveUI();if(CUR==='home'||CUR==='progress')go(CUR);toast('Signed in as '+accountLabel()+'.');}
+// Leaving the tab saves straight away; coming back after a while, or coming back online, picks up other devices' work.
+document.addEventListener('visibilitychange',()=>{if(!CLOUD)return;if(document.visibilityState==='hidden'){if(cloudTimer||cloudPending)pushCloud({keepalive:true});}
   else if(CLOUD===AZURE&&Date.now()-lastPull>60000)syncNow();});
+addEventListener('online',()=>{if(CLOUD)syncNow();});
 async function initCloud(){refreshSaveUI();
   if(API_BASE){if(OIDC_RESULT){const ok=await finishOidc();if(ok)return;}
     if(AUTH){CLOUD=AZURE;refreshSaveUI();
@@ -524,71 +565,118 @@ async function initCloud(){refreshSaveUI();
   CLOUD={pull:async()=>{const s=await ref.get();const d=s.exists?s.data():null;return d&&d.json?JSON.parse(d.json):null;},push:()=>ref.set({json:JSON.stringify(PR),updatedAt:PR.updatedAt||0})};
   const d=snap.exists?snap.data():null;if(d&&d.json)mergeRemote(JSON.parse(d.json));pushCloud();
   refreshSaveUI();}catch(e){refreshSaveUI();}}
+function relTime(t){if(!t)return 'not yet';const s=(Date.now()-t)/1000;if(s<60)return 'just now';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' h ago';
+  return new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'});}
+function saveStatusText(){if(!CLOUD)return 'Progress saved in this browser';if(CLOUD!==AZURE)return 'Progress synced across your devices';
+  return SYNC.ok?'Synced to your account '+relTime(SYNC.at):'Saved on this device. Sync paused';}
+function syncDetailText(){if(SYNC.ok)return 'Last synced '+relTime(SYNC.at)+'. Progress syncs across every device you sign in on.';
+  return (navigator.onLine===false?'You’re offline. ':'Couldn’t reach chessroads. ')+'Your progress is safe on this device and will sync automatically when the connection is back.';}
+function refreshSaveUI(){setSync(saveStatusText());document.querySelectorAll('.syncstate').forEach(el=>{el.textContent=syncDetailText();el.classList.toggle('bad',!SYNC.ok);});
+  document.querySelectorAll('.acct').forEach(el=>{el.innerHTML='';if(!API_BASE)return;
+    el.append(AUTH?h('button',{class:'linkbtn',type:'button',title:'Account',onclick:()=>go('progress')},accountLabel()):h('button',{class:'linkbtn',type:'button',onclick:()=>signInDialog()},'Sign in to sync'));});}
 
-// Google / Microsoft: redirect to the provider, which sends you back here with an ID token in the address.
-// `state` ties the reply to this tab's request and `nonce` is checked by the server inside the signed token.
+// Microsoft (and Google, if switched on): redirect to the provider, which sends you back here with an ID token in
+// the address. `state` ties the reply to this tab's request and `nonce` is checked by the server inside the token.
+// `mode: 'link'` adds the account as another way into the account you're signed in to.
 const randHex=()=>{const a=new Uint8Array(16);crypto.getRandomValues(a);return Array.from(a,b=>b.toString(16).padStart(2,'0')).join('');};
 const OIDC_AUTH={google:'https://accounts.google.com/o/oauth2/v2/auth',microsoft:'https://login.microsoftonline.com/common/oauth2/v2.0/authorize'};
 const redirectUri=()=>location.origin+location.pathname.replace(/index\.html$/,'');
-async function startOidc(provider){const cid=(await authConfig())[provider];if(!cid)throw new Error('This sign-in option isn’t available right now.');
+async function startOidc(provider,mode){const cid=(await authConfig())[provider];if(!cid)throw new Error('This sign-in option isn’t available right now.');
   const state=randHex(),nonce=randHex();
-  try{sessionStorage.setItem(OIDC_KEY,JSON.stringify({provider,state,nonce,back:location.hash||''}));}catch(e){throw new Error('Your browser is blocking the storage this page needs to sign you in.');}
+  try{sessionStorage.setItem(OIDC_KEY,JSON.stringify({provider,state,nonce,mode:mode||'signin',back:location.hash||''}));}catch(e){throw new Error('Your browser is blocking the storage this page needs to sign you in.');}
+  track(provider+'_start');
   const q=new URLSearchParams({client_id:cid,response_type:'id_token',redirect_uri:redirectUri(),scope:'openid email profile',state,nonce,prompt:'select_account'});
   location.assign(OIDC_AUTH[provider]+'?'+q);}
 // Runs before routing: takes the provider's reply out of the address and puts back the page you were on.
 function takeOidcCallback(){const hs=(location.hash||'').slice(1);if(!/(^|&)(id_token|error)=/.test(hs))return;const q=new URLSearchParams(hs);
   let saved=null;try{saved=JSON.parse(sessionStorage.getItem(OIDC_KEY)||'null');sessionStorage.removeItem(OIDC_KEY);}catch(e){}
   try{history.replaceState(null,'',location.pathname+location.search+((saved&&saved.back)||''));}catch(e){location.hash=(saved&&saved.back)||'';}
-  if(!saved||q.get('state')!==saved.state)OIDC_RESULT={error:'Sign-in didn’t finish. Please try again.'};
-  else if(q.get('error'))OIDC_RESULT={error:/access_denied|cancel/i.test(q.get('error')+' '+(q.get('error_description')||''))?'Sign-in was cancelled.':'Sign-in didn’t finish. Please try again.'};
-  else OIDC_RESULT={provider:saved.provider,idToken:q.get('id_token'),nonce:saved.nonce};}
-async function finishOidc(){const r=OIDC_RESULT;OIDC_RESULT=null;if(!r)return false;if(r.error){toast(r.error);return false;}
-  setSync('Signing in…');
-  try{await signedIn(await api('/auth/oidc',{method:'POST',body:{provider:r.provider,idToken:r.idToken,nonce:r.nonce}}));return true;}
-  catch(e){refreshSaveUI();await ask('Sign-in didn’t work',e.message,'OK',null);return false;}}
+  if(!saved||q.get('state')!==saved.state){OIDC_RESULT={error:'Sign-in didn’t finish. Please try again.'};return;}
+  const err=q.get('error');
+  if(err){const desc=err+' '+(q.get('error_description')||'');
+    // Work or school accounts whose organisation hasn't approved the app land here.
+    if(/AADSTS(90094|90095|65001)|admin (approval|consent)/i.test(desc))OIDC_RESULT={error:'admin',provider:saved.provider};
+    else OIDC_RESULT={error:/access_denied|cancel/i.test(desc)?'cancelled':'failed',provider:saved.provider};
+    return;}
+  OIDC_RESULT={provider:saved.provider,idToken:q.get('id_token'),nonce:saved.nonce,mode:saved.mode};}
+async function finishOidc(){const r=OIDC_RESULT;OIDC_RESULT=null;if(!r)return false;const name=r.provider==='google'?'Google':'Microsoft';
+  if(r.error==='cancelled'){track(r.provider+'_cancelled');toast('Sign-in was cancelled.');return false;}
+  if(r.error==='admin'){track(r.provider+'_admin_blocked');
+    if(await ask('Your organisation needs to approve chessroads','Work and school accounts can only sign in to apps their organisation has approved. Use a personal '+name+' account, or sign in with a code sent to your email.','Use email instead','Close'))signInDialog();
+    return false;}
+  if(r.error){track(r.provider+'_failed');toast('Sign-in didn’t finish. Please try again.');return false;}
+  setSync(r.mode==='link'?'Adding sign-in method…':'Signing in…');
+  try{if(r.mode==='link'&&AUTH){await linkDone(await api('/account/link',{method:'POST',body:{method:r.provider,idToken:r.idToken,nonce:r.nonce}}));return false;}
+    await signedIn(await api('/auth/oidc',{method:'POST',body:{provider:r.provider,idToken:r.idToken,nonce:r.nonce}}));return true;}
+  catch(e){track(r.provider+'_failed');refreshSaveUI();
+    if(await ask(r.mode==='link'?'Couldn’t add that account':'Sign-in didn’t work',e.message+(r.mode==='link'?'':' You can also sign in with a code sent to your email.'),r.mode==='link'?'OK':'Use email instead',r.mode==='link'?null:'Close')&&r.mode!=='link')signInDialog();
+    return false;}}
+// After adding a sign-in method. If it already had its own chessroads account, offer to fold that account into this one:
+// its progress is merged here and saved first, and only then is the other account closed.
+async function linkDone(r){if(r.merge){const other=r.merge.json?JSON.parse(r.merge.json):null;
+    const ok=await ask('Merge the two accounts?',h('div',null,h('p',null,'That sign-in method already has its own chessroads account'+(other&&hasProgress(other)?' ('+progressSummary(other)+')':'')+'.'),h('p',null,'Merging adds its progress to this account and closes the other one. Afterwards, either sign-in opens this account.')),'Merge accounts','Cancel');
+    if(!ok){storeAuth({token:AUTH.token,user:r.user});refreshSaveUI();if(CUR==='progress')go('progress');return;}
+    try{if(other)mergeRemote(other);PR.updatedAt=Date.now();localSave();await flushCloud();await AZURE.push();syncOk();
+      const m=await api('/account/merge',{method:'POST',body:{token:r.merge.token}});storeAuth({token:AUTH.token,user:m.user});refreshSaveUI();go('progress');toast('Accounts merged.');}
+    catch(e){await ask('Couldn’t merge the accounts',e.message,'OK',null);}
+    return;}
+  storeAuth({token:AUTH.token,user:r.user});refreshSaveUI();if(CUR==='progress')go('progress');toast('Sign-in method added.');}
 
 const G_SVG='<svg viewBox="0 0 48 48" width="18" height="18"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
 const MS_SVG='<svg viewBox="0 0 21 21" width="18" height="18"><path fill="#f25022" d="M1 1h9v9H1z"/><path fill="#00a4ef" d="M1 11h9v9H1z"/><path fill="#7fba00" d="M11 1h9v9h-9z"/><path fill="#ffb900" d="M11 11h9v9h-9z"/></svg>';
+const MAIL_SVG='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
 const EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-async function signInDialog(){if(!API_BASE)return;const {box,close}=modalShell('Sign in to sync');
+const privacyLink=txt=>h('a',{href:PRIVACY_URL,target:'_blank',rel:'noopener'},txt||'Privacy and terms');
+// One dialog for signing in and for adding a sign-in method to your account (opts.mode === 'link').
+async function signInDialog(opts={}){if(!API_BASE)return;const link=opts.mode==='link'&&!!AUTH;
+  const {box,close}=modalShell(link?'Add a way to sign in':'Sign in to sync');const title=box.querySelector('#mdl-t');
   const body=h('div',{class:'auth'}),err=h('p',{class:'err',role:'alert'}),note=h('p',{class:'note',role:'status'});
   box.append(body);const alive=()=>document.body.contains(box);
   const fail=x=>{note.textContent='';err.textContent=x&&x.message||String(x);};
+  if(!link)track('signin_open');
   body.append(h('p',{class:'muted'},'Loading…'));
   let cfg;try{cfg=await authConfig();}catch(x){if(!alive())return;body.innerHTML='';body.append(err,h('div',{class:'row',style:'justify-content:flex-end'},h('button',{class:'btn',type:'button',onclick:()=>close(false)},'Close')));fail(x);return;}
   if(!alive())return;
-  function start(preset){body.innerHTML='';err.textContent='';note.textContent='';
-    body.append(h('p',{class:'lead'},'Keep your progress in an account and carry on from any device. No password needed. Progress already in this browser is added to your account.'));
-    const idp=(p,svg,label)=>{const b=h('button',{class:'btn',type:'button',onclick:async()=>{b.disabled=true;err.textContent='';try{await startOidc(p);}catch(x){b.disabled=false;fail(x);}}},h('span',{class:'idp',html:svg,'aria-hidden':'true'}),label);return b;};
-    if(cfg.google)body.append(idp('google',G_SVG,'Continue with Google'));
-    if(cfg.microsoft)body.append(idp('microsoft',MS_SVG,'Continue with Microsoft'));
-    if(cfg.email){if(cfg.google||cfg.microsoft)body.append(h('div',{class:'or'},'or use your email'));
+  const startPath=link?'/account/link/email/start':'/auth/email/start';
+  function start(preset){body.innerHTML='';err.textContent='';note.textContent='';title.textContent=link?'Add a way to sign in':'Sign in to sync';
+    body.append(h('p',{class:'lead'},link?'Add another email address or account you can use to open this account.':'Keep your progress in an account and carry on from any device. No password needed.'));
+    const idp=(p,svg,label)=>{const b=h('button',{class:'btn',type:'button',onclick:async()=>{b.disabled=true;err.textContent='';try{await startOidc(p,link?'link':'signin');}catch(x){b.disabled=false;fail(x);}}},h('span',{class:'idp',html:svg,'aria-hidden':'true'}),label);return b;};
+    if(cfg.google)body.append(idp('google',G_SVG,link?'Add a Google account':'Continue with Google'));
+    if(cfg.microsoft)body.append(idp('microsoft',MS_SVG,link?'Add a Microsoft account':'Continue with Microsoft'));
+    if(cfg.email){if(cfg.google||cfg.microsoft)body.append(h('div',{class:'or'},link?'or add an email address':'or use your email'));
       const inp=h('input',{type:'email',autocomplete:'email',inputmode:'email',placeholder:'you@example.com','aria-label':'Email address',value:preset||''});
-      const btn=h('button',{class:'btn primary',type:'submit'},'Email me a sign-in code');
+      const label=link?'Email me a code':'Email me a sign-in code';
+      const btn=h('button',{class:'btn primary',type:'submit'},label);
       const form=h('form',{class:'auth',novalidate:true},inp,btn);
       form.addEventListener('submit',async e=>{e.preventDefault();err.textContent='';const email=inp.value.trim();
         if(!EMAIL_RE.test(email)){fail('Enter a valid email address.');inp.focus();return;}
-        btn.disabled=true;btn.textContent='Sending…';
-        try{const d=await api('/auth/email/start',{method:'POST',body:{email}});if(alive())code(email,d);}
-        catch(x){btn.disabled=false;btn.textContent='Email me a sign-in code';fail(x);}});
+        btn.disabled=true;btn.textContent='Sending…';if(!link)track('email_submit');
+        try{const d=await api(startPath,{method:'POST',body:{email}});if(alive())code(email,d);}
+        catch(x){btn.disabled=false;btn.textContent=label;fail(x);}});
       body.append(form);}
     if(!cfg.google&&!cfg.microsoft&&!cfg.email)fail('Sign-in isn’t available right now. Your progress is still saved in this browser.');
-    body.append(err,note);const first=body.querySelector('button,input');if(first)first.focus();}
-  function code(email,d){body.innerHTML='';err.textContent='';note.textContent='';
-    body.append(h('p',{class:'lead'},'We sent a 6-digit code to ',h('b',null,email),'. It expires in '+(d.expiresInMinutes||10)+' minutes. If it isn’t there in a minute, check your spam folder.'));
-    const inp=h('input',{class:'code',type:'text',inputmode:'numeric',autocomplete:'one-time-code',maxlength:'6',placeholder:'••••••','aria-label':'6-digit sign-in code'});
-    const btn=h('button',{class:'btn primary',type:'submit'},'Sign in');
+    body.append(err,note);
+    if(!link)body.append(h('p',{class:'fine'},'By signing in you agree to the ',privacyLink(),'. We store your email address and your progress, nothing else.'));
+    const first=body.querySelector('button,input');if(first)first.focus();}
+  function code(email,d){body.innerHTML='';err.textContent='';note.textContent='';title.textContent='Check your email';
+    body.append(h('p',{class:'lead'},'We sent a 6-digit code to ',h('b',null,email),' from “chessroads”. It expires in '+(d.expiresInMinutes||10)+' minutes. If it isn’t there in a minute, check your spam or junk folder.'));
+    const inp=h('input',{class:'code',type:'text',inputmode:'numeric',autocomplete:'one-time-code',maxlength:'6',placeholder:'••••••','aria-label':'6-digit code'});
+    const btn=h('button',{class:'btn primary',type:'submit'},link?'Add email':'Sign in');
     const form=h('form',{class:'auth',novalidate:true},inp,btn);
     let busy=false;
     const submit=async()=>{const c=inp.value.replace(/\D/g,'');if(c.length!==6){fail('Enter the 6-digit code from the email.');inp.focus();return;}if(busy)return;busy=true;
-      btn.disabled=true;btn.textContent='Signing in…';err.textContent='';
-      try{const r=await api('/auth/email/verify',{method:'POST',body:{email,code:c}});close(true);await signedIn(r);}
-      catch(x){busy=false;btn.disabled=false;btn.textContent='Sign in';fail(x);inp.value='';inp.focus();}};
+      btn.disabled=true;btn.textContent=link?'Adding…':'Signing in…';err.textContent='';
+      try{if(link){const r=await api('/account/link',{method:'POST',body:{method:'email',email,code:c}});close(true);await linkDone(r);}
+        else{const r=await api('/auth/email/verify',{method:'POST',body:{email,code:c}});close(true);await signedIn(r);}}
+      catch(x){busy=false;btn.disabled=false;btn.textContent=link?'Add email':'Sign in';fail(x);
+        const reason=x.data&&x.data.reason;
+        if(reason==='too_many'||reason==='expired'){inp.value='';wait=Math.min(wait,0);tick();resend.focus();}  // that code is finished: point at "Send a new code"
+        else{inp.focus();inp.select();}}};  // a typo: keep the digits so one can be fixed
     form.addEventListener('submit',e=>{e.preventDefault();submit();});
     inp.addEventListener('input',()=>{const v=inp.value.replace(/\D/g,'').slice(0,6);if(v!==inp.value)inp.value=v;if(v.length===6)submit();});
     let wait=d.resendAfter||30,timer=null;
     const resend=h('button',{class:'linkbtn',type:'button',onclick:async()=>{resend.disabled=true;err.textContent='';
-      try{const r=await api('/auth/email/start',{method:'POST',body:{email}});note.textContent='We sent a new code. Use the newest email.';wait=r.resendAfter||30;tick();}
+      try{const r=await api(startPath,{method:'POST',body:{email}});note.textContent='We sent a new code. Use the newest email.';wait=r.resendAfter||30;tick();inp.focus();}
       catch(x){fail(x);wait=x.data&&x.data.retryAfter||30;tick();}}});
     const tick=()=>{clearInterval(timer);const upd=()=>{if(!alive()){clearInterval(timer);return;}if(wait>0){resend.disabled=true;resend.textContent='Send a new code ('+wait+'s)';wait--;}else{clearInterval(timer);resend.disabled=false;resend.textContent='Send a new code';}};upd();timer=setInterval(upd,1000);};
     const other=h('button',{class:'linkbtn',type:'button',onclick:()=>{clearInterval(timer);start(email);}},'Use a different email');
@@ -598,25 +686,46 @@ async function signOutFlow(){const v=await choose('Sign out?','Your progress sta
   await flushCloud();dropSession();
   if(v==='clear'){const keep={seenVersion:PR.seenVersion,welcomed:PR.welcomed};PR=Object.assign(migrate(blank()),keep);PR.updatedAt=1;localSave();}
   go(CUR==='progress'?'progress':'home');toast(v==='clear'?'Signed out, and this browser’s copy was removed.':'Signed out. Progress in this browser is still here.');}
-async function deleteAccountFlow(){if(!await ask('Delete your account?','This permanently deletes your account and the progress saved in it. The copy in this browser stays, so you can keep using chessroads without an account.','Delete account'))return;
+async function deleteAccountFlow(){
+  if(!await ask('Delete your account?',h('div',null,h('p',null,'This permanently deletes your account, every way of signing in to it, and the progress saved in it ('+progressSummary(PR)+'). You can’t undo this.'),h('p',null,'The copy in this browser stays, so you can keep using chessroads without an account.')),'Delete account','Cancel',{danger:true}))return;
   clearTimeout(cloudTimer);cloudTimer=null;await cloudIdle();
   try{await api('/account',{method:'DELETE'});}catch(e){if(e.status!==401){await ask('Couldn’t delete your account',e.message,'OK',null);return;}}
-  dropSession();go('progress');toast('Your account was deleted.');}
-const PROVIDER_NAMES={google:'Google',microsoft:'Microsoft',email:'email code'};
+  dropSession();delete PR.owner;localSave();go('progress');toast('Your account was deleted.');}
+async function removeIdentityFlow(idn){
+  if(!await ask('Remove this way of signing in?','You won’t be able to sign in with '+idn.label+' any more. Your progress isn’t affected.','Remove','Cancel',{danger:true}))return;
+  try{const r=await api('/account/identity/remove',{method:'POST',body:{id:idn.id}});storeAuth({token:AUTH.token,user:r.user});refreshSaveUI();go('progress');toast('Removed.');}
+  catch(e){await ask('Couldn’t remove it',e.message,'OK',null);}}
+async function downloadAccountData(){try{const d=await api('/account/export');const name='chessroads-account-'+new Date().toISOString().slice(0,10)+'.json';
+    const a=h('a',{href:URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'})),download:name});document.body.append(a);a.click();a.remove();toast('Your data was downloaded.');}
+  catch(e){await ask('Couldn’t download your data',e.message,'OK',null);}}
+const IDP_ICON={microsoft:MS_SVG,google:G_SVG,email:MAIL_SVG},IDP_NAME={microsoft:'Microsoft',google:'Google',email:'Email'};
 function accountSection(){const wrap=h('div');wrap.append(h('h2',null,'Account'));
-  if(AUTH){const u=AUTH.user||{};const via=(u.providers||[]).map(p=>PROVIDER_NAMES[p]||p).join(', ');
-    wrap.append(h('div',{class:'tile account'},h('div',null,h('b',null,accountLabel()),h('div',{class:'muted',style:'font-size:.9rem'},'Progress syncs across every device you sign in on.'+(via?' Sign-in methods used: '+via+'.':''))),
-      h('div',{class:'row'},h('button',{class:'btn small',onclick:signOutFlow},'Sign out'),h('button',{class:'btn small danger',onclick:deleteAccountFlow},'Delete account'))));}
+  if(AUTH){const u=AUTH.user||{},ids=u.identities||[];
+    const sync=h('p',{class:'muted syncstate'+(SYNC.ok?'':' bad'),role:'status',style:'margin:0;font-size:.9rem'},syncDetailText());
+    const now=h('button',{class:'btn small',onclick:async()=>{now.disabled=true;now.textContent='Syncing…';await flushCloud();await syncNow();now.disabled=false;now.textContent='Sync now';}},'Sync now');
+    wrap.append(h('div',{class:'tile account'},
+      h('div',null,h('b',null,'Signed in as '+accountLabel()),sync),
+      h('div',{class:'row'},now,h('button',{class:'btn small',onclick:signOutFlow},'Sign out')),
+      ids.length?h('div',null,h('h3',{class:'minor'},'Ways to sign in'),h('ul',{class:'ids'},ids.map(x=>h('li',null,
+        h('span',{class:'who'},h('span',{class:'idp',html:IDP_ICON[x.type]||MAIL_SVG,'aria-hidden':'true'}),h('span',null,h('span',{class:'vh'},IDP_NAME[x.type]+': '),x.label)),
+        ids.length>1?h('button',{class:'linkbtn',type:'button','aria-label':'Remove '+x.label,onclick:()=>removeIdentityFlow(x)},'Remove'):null))),
+        h('button',{class:'linkbtn',type:'button',onclick:()=>signInDialog({mode:'link'})},'+ Add a way to sign in')):null,
+      h('div',{class:'row fine'},h('button',{class:'linkbtn',type:'button',onclick:downloadAccountData},'Download my data'),h('span',{'aria-hidden':'true'},'·'),privacyLink(),h('span',{'aria-hidden':'true'},'·'),h('button',{class:'linkbtn danger',type:'button',onclick:deleteAccountFlow},'Delete account…'))));}
   else{const desc=h('div',{class:'muted',style:'font-size:.9rem'},signInMethodsText(AUTH_CFG));
     if(!AUTH_CFG)authConfig().then(c=>{desc.textContent=signInMethodsText(c);}).catch(()=>{});
     wrap.append(h('div',{class:'tile account'},h('div',null,h('b',null,'Sync across your devices'),desc),
-      h('div',{class:'row'},h('button',{class:'btn small primary',onclick:signInDialog},'Sign in'))));}
+      h('div',{class:'row'},h('button',{class:'btn small primary',onclick:()=>signInDialog()},'Sign in'),h('span',{class:'fine'},privacyLink()))));}
   return wrap;}
-// Names only the sign-in methods the backend has switched on, e.g. "Sign in with a code sent to your email."
-function signInMethodsText(c){const tail=' No password. Progress in this browser is added to your account.';if(!c)return 'Sign in to keep your progress in an account.'+tail;
+// Names only the sign-in methods the backend has switched on, e.g. "Sign in with Microsoft or a code sent to your email."
+function signInMethodsText(c){const tail=' No password.';if(!c)return 'Sign in to keep your progress in an account.'+tail;
   const m=[c.google&&'Google',c.microsoft&&'Microsoft',c.email&&'a code sent to your email'].filter(Boolean);
   if(!m.length)return 'Sign-in isn’t available right now. Your progress is still saved in this browser.';
   return 'Sign in with '+(m.length>1?m.slice(0,-1).join(', ')+' or '+m[m.length-1]:m[0])+'.'+tail;}
+// Today screen: invite people with real progress who aren't syncing (P1). Snoozes for two weeks.
+function syncNudge(){return !!API_BASE&&!AUTH&&!CLOUD&&hasProgress(PR)&&(Object.keys(PR.puz).length>=5||PR.plan.idx>0)&&(!PR.nudgeAt||Date.now()-PR.nudgeAt>14*DAY);}
+function syncNudgeTile(){return h('div',{class:'tile welcome'},h('h3',null,'Use chessroads on all your devices'),
+  h('p',null,'Your progress ('+progressSummary(PR)+') lives only in this browser. Sign in to keep it in your account and carry on from your phone or laptop. No password needed.'),
+  h('div',{class:'row'},h('button',{class:'btn small primary',onclick:()=>{track('signin_prompt_home');signInDialog();}},'Sign in to sync'),h('button',{class:'btn small',onclick:()=>{PR.nudgeAt=Date.now();save();go('home');}},'Not now')));}
 
 // ---- dom helpers ----
 function h(tag,attrs,...kids){const e=document.createElement(tag);if(attrs)for(const k in attrs){const v=attrs[k];if(v==null||v===false)continue;if(k==='class')e.className=v;else if(k==='html')e.innerHTML=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?'':v);}
@@ -826,16 +935,17 @@ function needsBackup(){if(CLOUD)return false;const has=Object.keys(PR.puz).lengt
 const LEVELS=[['Under 1000 (new to chess)',900],['1000–1400',1200],['1400–1800',1600],['1800 or more',1900]];
 
 const COURSES=[['1600','Road to 1600','For players around 1000–1300: safe openings, basic tactics and checkmates.',false],['2000','Road to 2000','24 weeks from ~1600: tactics, a full repertoire, middlegame plans and key endgames.',true],['2400','Road to 2400','For 2000+: deep repertoire, calculation and advanced endgames.',false]];
-function coursePicker(){return h('div',{class:'courses',role:'group','aria-label':'Course'},COURSES.map(([id,name,desc,on])=>h('button',{class:'course'+(PR.course===id?' on':''),disabled:!on,'aria-pressed':PR.course===id?'true':'false',onclick:()=>{if(on){PR.course=id;save();go('home');}}},h('span',{class:'split'},h('b',null,name),on?(PR.course===id?h('span',{class:'tag good'},'Your course'):null):h('span',{class:'tag'},'Coming soon')),h('small',null,desc))));}
+function coursePicker(){return h('div',{class:'courses',role:'group','aria-label':'Course'},COURSES.map(([id,name,desc,on])=>h('button',{class:'course'+(PR.course===id?' on':''),disabled:!on,'aria-pressed':PR.course===id?'true':'false',onclick:()=>{if(on){PR.course=id;PR.setAt=Date.now();save();go('home');}}},h('span',{class:'split'},h('b',null,name),on?(PR.course===id?h('span',{class:'tag good'},'Your course'):null):h('span',{class:'tag'},'Coming soon')),h('small',null,desc))));}
 function home(){const m=$main();ON_HOME=true;if(PR.plan.idx>=24*7){m.append(h('h1',null,'Plan complete'),h('p',{class:'sub'},'You finished all 24 weeks. Keep the habit: rated puzzles, repertoire review and one reviewed game a day.'),h('button',{class:'btn primary',onclick:()=>{PR.plan.idx=23*7;save();go('home');}},'Repeat the final week'));return;}
   const s=curSession();const wk=PLAN[s.wi];ON_HOME=true;
   const left=h('div');
   if(!PR.welcomed){const hosted=!!(window.claude&&typeof window.claude.use==='function');
     const lvl=PR.rcount?null:h('select',{'aria-label':'Your current rating'},h('option',{value:''},'Choose…'),LEVELS.map(([l,v])=>h('option',{value:v},l)));
-    left.append(h('div',{class:'tile welcome'},h('h3',null,'How this works'),h('ol',{class:'prose',style:'margin:0;font-size:.95rem'},h('li',null,'Do one session whenever you sit down – about 30 minutes.'),h('li',null,'Short on time? Press “End session” and up to two unfinished study tasks move to your next session.'),h('li',null,hosted||AUTH?'Open the same link on your phone or laptop – progress syncs between devices.':API_BASE?'Progress is saved on this device. Sign in under Progress › Account to sync it between your devices.':'Progress is saved on this device. Use Progress › Backup to export a copy now and then.')),
+    left.append(h('div',{class:'tile welcome'},API_BASE&&!AUTH?h('div',{class:'returning'},h('span',null,'Already use chessroads on another device?'),h('button',{class:'btn small primary',onclick:()=>{track('signin_prompt_welcome');signInDialog();}},'Sign in')):null,h('h3',null,'How this works'),h('ol',{class:'prose',style:'margin:0;font-size:.95rem'},h('li',null,'Do one session whenever you sit down – about 30 minutes.'),h('li',null,'Short on time? Press “End session” and up to two unfinished study tasks move to your next session.'),h('li',null,hosted||AUTH?'Open the same link on your phone or laptop – progress syncs between devices.':API_BASE?'Progress is saved on this device. Sign in to sync it between your devices.':'Progress is saved on this device. Use Progress › Backup to export a copy now and then.')),
       lvl?h('label',{class:'row',style:'font-size:.95rem'},'Your rating on chess.com or Lichess (sets your starting puzzle level):',lvl):null,
       h('button',{class:'btn small primary',style:'align-self:flex-start',onclick:()=>{if(lvl&&lvl.value&&!PR.rcount)PR.rating=+lvl.value;PR.welcomed=true;save();go('home');}},'Got it')));}
-  if(needsBackup())left.append(h('div',{class:'tile welcome'},h('h3',null,'Back up your progress'),h('p',null,PR.lastExport?'Your last backup was more than two weeks ago.':'Your progress lives only in this browser. '+(API_BASE?'Sign in to keep it in your account, or save a copy.':'Save a copy so it can’t be lost.')),h('div',{class:'row'},API_BASE?h('button',{class:'btn small primary',onclick:signInDialog},'Sign in to sync'):null,h('button',{class:'btn small'+(API_BASE?'':' primary'),onclick:async()=>{await exportProgress();go('home');}},'Export progress'),h('button',{class:'btn small',onclick:()=>{PR.lastExport=Date.now();save();go('home');}},'Remind me later'))));
+  if(syncNudge())left.append(syncNudgeTile());
+  else if(needsBackup())left.append(h('div',{class:'tile welcome'},h('h3',null,'Back up your progress'),h('p',null,PR.lastExport?'Your last backup was more than two weeks ago.':'Your progress lives only in this browser. '+(API_BASE?'Sign in to keep it in your account, or save a copy.':'Save a copy so it can’t be lost.')),h('div',{class:'row'},API_BASE?h('button',{class:'btn small primary',onclick:signInDialog},'Sign in to sync'):null,h('button',{class:'btn small'+(API_BASE?'':' primary'),onclick:async()=>{await exportProgress();go('home');}},'Export progress'),h('button',{class:'btn small',onclick:()=>{PR.lastExport=Date.now();save();go('home');}},'Remind me later'))));
   left.append(h('div',{class:'week-head'},h('div',{class:'week-num'},'Week '+(s.wi+1)),h('div',null,h('h1',{style:'font-size:1.6rem'},wk.title),h('div',{class:'muted'},`Session ${s.di+1} of 7 · ${s.title}`))));
   left.append(h('div',{class:'dots','aria-hidden':'true'},Array.from({length:7},(_,i)=>h('span',{class:i<s.di?'done':i===s.di?'cur':''}))));
   for(const t of s.tasks){const [a,b]=taskLabel(t);const done=taskDone(t);const p=taskProg(t);
@@ -1076,20 +1186,20 @@ function progressScreen(){const m=screen('Progress',null);m.append(h('p',{class:
   if(API_BASE)m.append(accountSection());
   if(PR.rhist.length>1)m.append(h('h2',null,'Puzzle rating'),h('div',{class:'tile',html:ratingChart(PR.rhist)}));
   m.append(h('h2',null,'By theme'),h('div',{class:'grid'},Object.keys(THEMES).filter(k=>SETS[k]).map(k=>{const L=SETS[k];const a=L.filter(p=>PR.puz[p[0]]);const ok=a.filter(p=>PR.puz[p[0]].ok).length;return h('div',{class:'tile'},h('div',{class:'split'},h('h3',null,THEMES[k][0]),h('span',{class:'tag',title:'Solved, of the puzzles you have tried'},a.length?Math.round(ok/a.length*100)+'% solved':'–')),meter(a.length/L.length));})));
-  const tgl=(key,label,desc)=>{const cb=h('input',{type:'checkbox',checked:PR.set[key]});cb.addEventListener('change',()=>{PR.set[key]=cb.checked;save();});return h('label',{class:'tile setting'},h('span',{class:'split'},h('b',null,label),cb),h('span',{class:'muted'},desc));};
+  const tgl=(key,label,desc)=>{const cb=h('input',{type:'checkbox',checked:PR.set[key]});cb.addEventListener('change',()=>{PR.set[key]=cb.checked;PR.setAt=Date.now();save();});return h('label',{class:'tile setting'},h('span',{class:'split'},h('b',null,label),cb),h('span',{class:'muted'},desc));};
   m.append(h('h2',null,'Settings'),h('div',{class:'grid'},tgl('sound','Sound','Move, capture and check sounds.'),tgl('auto','Auto-advance','After a clean puzzle solve, move on automatically.'),tgl('calc','Calculation mode','In puzzles, play the whole line – including the opponent’s replies – before checking. Trains visualisation.')));
   m.append(h('h2',null,'Backup'),h('p',{class:'muted',style:'font-size:.9rem;max-width:68ch'},'Export a progress file now and then. Loading one merges it with what you have – completed items are always kept.'),
     h('div',{class:'row'},h('button',{class:'btn small primary',onclick:exportProgress},'Export progress'),h('button',{class:'btn small',onclick:pickImport},'Load progress file')),
     h('div',{class:'row',style:'margin-top:18px'},
-    h('button',{class:'btn danger',onclick:async()=>{if(await ask('Erase all progress?','This cannot be undone, on this device or on devices that sync with it. Export a progress file first if you might want it back.','Erase everything')){const t=Date.now();PR=migrate(blank());PR.resetAt=t;PR.seenVersion=APP_VERSION;save();go('home');toast('All progress erased.');}}},'Reset everything')));}
+    h('button',{class:'btn danger',onclick:async()=>{if(await ask('Erase all progress?',AUTH?'This can’t be undone. It erases your progress in this browser, in your account and on every device you sign in on. Export a progress file first if you might want it back.':'This can’t be undone, on this device or on devices that sync with it. Export a progress file first if you might want it back.','Erase everything','Cancel',{danger:true})){const t=Date.now();PR=migrate(blank());PR.resetAt=t;PR.seenVersion=APP_VERSION;save();go('home');toast('All progress erased.');}}},'Reset everything')));}
 
 // ---- boot ----
 document.querySelectorAll('nav.rail button[data-s]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.s)));
 
 // ===== Persistence: versioning, migration, merge =====
-const APP_VERSION='3.1';const SCHEMA=4;
+const APP_VERSION='3.2';const SCHEMA=4;
 
-const WHATS_NEW=['Stockfish now powers puzzle explanations, hints and the endgame drills','The app is now called chessroads – your progress carries over','Fixed: puzzles no longer get stuck after “Show solution”, and the Alapin …e6 line plays to the end','Review queues and practice now have a clear “Next line” button, and Back leaves the queue','The coach only says you lost material when you really did','Opening mastery drops a level when a drill fails; encyclopedia progress is tracked per line and per colour','Your phone’s Back button now goes back inside the app, and pages keep their place when you refresh','Keyboard and screen-reader moves on the board, better contrast, and a faster engine that no longer freezes the page'];
+const WHATS_NEW=['You can now sign in to sync your progress across devices, with Microsoft or a code sent to your email. No password.','Progress from every device is combined, so nothing you’ve completed is lost','Progress › Account shows when you last synced and every way you can sign in, and lets you download or delete your data','Signing in is optional. Without an account, everything stays in this browser as before']
 // Encyclopedia progress used to be keyed by ECO code + name (not unique, and shared by both colours). Map old keys to the new per-line, per-colour keys.
 let ECO_OLD=null;function ecoOldIndex(){if(!ECO_OLD){ECO_OLD={};ECO_ROWS.forEach((r,i)=>{const k='eco|'+r[0]+'|'+r[1];(ECO_OLD[k]=ECO_OLD[k]||[]).push(i);});}return ECO_OLD;}
 function migrate(S){S=Object.assign(blank(),S||{});
@@ -1115,6 +1225,12 @@ function mergeState(A,B){const a=migrate(A),b=migrate(B);const newer=(b.updatedA
   if((older.plan.idx||0)>(M.plan.idx||0))M.plan=JSON.parse(JSON.stringify(older.plan));else if(older.plan.idx===M.plan.idx){for(const [k,v] of Object.entries(older.plan.tasks||{}))M.plan.tasks[k]=Math.max(M.plan.tasks[k]||0,v);}
   const seen=new Set();M.plan.log=[...(a.plan.log||[]),...(b.plan.log||[])].filter(x=>{const k=x.idx+'_'+x.t;if(seen.has(k))return false;seen.add(k);return true;}).sort((x,y)=>x.t-y.t);
   const rs=new Set();M.rhist=[...a.rhist,...b.rhist].filter(x=>{if(rs.has(x[0]))return false;rs.add(x[0]);return true;}).sort((x,y)=>x[0]-y[0]).slice(-400);
+  // Puzzle rating: an earned rating beats a guessed one (the welcome card's), and between two earned ratings the one
+  // with the most recent rated puzzle wins, so signing in on a new device never resets it.
+  const lastRated=s=>s.rhist&&s.rhist.length?s.rhist[s.rhist.length-1][0]:0,ea=(a.rcount||0)>0,eb=(b.rcount||0)>0;
+  M.rating=(ea&&!eb?a:eb&&!ea?b:ea&&eb?(lastRated(b)>lastRated(a)?b:a):newer).rating;
+  // Settings and course follow whichever copy changed them on purpose most recently, not whichever saved last.
+  const sa=a.setAt||0,sb=b.setAt||0,sset=sb>sa?b:sa>sb?a:newer;M.set=Object.assign({},sset.set);M.course=sset.course;M.setAt=Math.max(sa,sb);
   M.rcount=Math.max(a.rcount||0,b.rcount||0);M.welcomed=!!(a.welcomed||b.welcomed);M.seenVersion=newer.seenVersion||older.seenVersion;M.updatedAt=Math.max(a.updatedAt||0,b.updatedAt||0);return M;}
 
 // ---- in-page dialogs (browser pop-ups can be blocked inside hosted pages) ----
@@ -1125,19 +1241,17 @@ function modalShell(title,onClose){const prev=document.activeElement;const bg=h(
       if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}else if(!box.contains(document.activeElement)){e.preventDefault();first.focus();}}};
   document.addEventListener('keydown',kd,true);
   box.append(h('h3',{id:'mdl-t'},title));bg.append(box);bg.addEventListener('click',e=>{if(e.target===bg)close(false);});document.body.append(bg);return {box,close};}
-function ask(title,msg,ok,cancel){return new Promise(res=>{const {box,close}=modalShell(title,res);
-  box.append(typeof msg==='string'?h('p',null,msg):msg,h('div',{class:'row',style:'justify-content:flex-end'},cancel===null?null:h('button',{class:'btn',onclick:()=>close(false)},cancel||'Cancel'),h('button',{class:'btn primary',onclick:()=>close(true)},ok||'OK')));
-  box.querySelector('.btn.primary').focus();});}
-// Like ask, with several choices: buttons are [value,label,extra class]; resolves to the value, or false for Cancel.
-function choose(title,msg,buttons){return new Promise(res=>{const {box,close}=modalShell(title,res);
-  box.append(h('p',null,msg),h('div',{class:'row',style:'justify-content:flex-end'},h('button',{class:'btn',onclick:()=>close(false)},'Cancel'),buttons.map(([v,l,c])=>h('button',{class:'btn '+(c||''),onclick:()=>close(v)},l))));
+function ask(title,msg,ok,cancel,opts={}){return new Promise(res=>{const {box,close}=modalShell(title,res);
+  box.append(typeof msg==='string'?h('p',null,msg):msg,h('div',{class:'row',style:'justify-content:flex-end'},cancel===null?null:h('button',{class:'btn',onclick:()=>close(false)},cancel||'Cancel'),h('button',{class:'btn primary'+(opts.danger?' solid-danger':''),onclick:()=>close(true)},ok||'OK')));
+  ((opts.danger&&cancel!==null)?box.querySelector('.row .btn'):box.querySelector('.btn.primary')).focus();});}  // destructive: focus starts on Cancel
+// Like ask, with several choices: buttons are [value,label,extra class]; resolves to the value, or false for Cancel (opts.cancel relabels it).
+function choose(title,msg,buttons,opts={}){return new Promise(res=>{const {box,close}=modalShell(title,res);
+  box.append(typeof msg==='string'?h('p',null,msg):msg,h('div',{class:'row stack'},h('button',{class:'btn',onclick:()=>close(false)},opts.cancel||'Cancel'),buttons.map(([v,l,c])=>h('button',{class:'btn '+(c||''),onclick:()=>close(v)},l))));
   box.querySelector('.row .btn:nth-child(2)').focus();});}
 function toast(msg){const t=h('div',{class:'toast',role:'status'},msg);document.body.append(t);setTimeout(()=>t.classList.add('out'),2600);setTimeout(()=>t.remove(),3100);}
 
 // ---- backup: export / import a progress file ----
-function saveStatusText(){return CLOUD?'Progress synced across your devices':'Progress saved in this browser';}
-function refreshSaveUI(){setSync(saveStatusText());document.querySelectorAll('.acct').forEach(el=>{el.innerHTML='';if(!API_BASE)return;
-  el.append(AUTH?h('button',{class:'linkbtn',type:'button',title:'Account',onclick:()=>go('progress')},accountLabel()):h('button',{class:'linkbtn',type:'button',onclick:signInDialog},'Sign in to sync'));});}
+// (saveStatusText and refreshSaveUI live in the account & sync section)
 async function readAndMerge(fileOrHandle){const f=fileOrHandle.getFile?await fileOrHandle.getFile():fileOrHandle;const t=await f.text();if(!t.trim())return false;const data=JSON.parse(t);if(!data||typeof data!=='object'||!('puz' in data||'plan' in data))throw new Error('not a progress file');PR=mergeState(PR,data);localSave();return true;}
 async function exportProgress(){const data=JSON.stringify(PR);const name='chessroads-progress-'+new Date().toISOString().slice(0,10)+'.json';
   try{if(window.claude&&typeof window.claude.use==='function'){const dl=await window.claude.use('downloads');if(dl){await dl.save({filename:name,data});toast('Progress file saved.');PR.lastExport=Date.now();save();return;}}}catch(e){if(e&&e.code==='declined')return;}
@@ -1256,6 +1370,6 @@ function bootRoute(){const r=decodeURIComponent((location.hash||'').slice(1));co
   }catch(e){}
   go('home');}
 PR=migrate(load());if(!PR.updatedAt)PR.updatedAt=1;
-if(PR.seenVersion!==APP_VERSION){const first=!PR.seenVersion&&!Object.keys(PR.puz).length&&!PR.plan.idx;PR.seenVersion=APP_VERSION;localSave();if(!first)setTimeout(()=>ask('What’s new in version '+APP_VERSION,h('ul',null,WHATS_NEW.map(x=>h('li',null,x))),'Great',null),600);}
+if(PR.seenVersion!==APP_VERSION){const first=!PR.seenVersion&&!Object.keys(PR.puz).length&&!PR.plan.idx;PR.seenVersion=APP_VERSION;localSave();if(!first)setTimeout(async()=>{const offer=!!API_BASE&&!AUTH;if(await ask('What’s new in version '+APP_VERSION,h('ul',null,WHATS_NEW.map(x=>h('li',null,x))),offer?'Sign in to sync':'Great',offer?'Not now':null)&&offer){track('signin_prompt_whatsnew');signInDialog();}},600);}
 takeOidcCallback();setupHistory();bootRoute();BOOTED=true;initCloud();
 </script><script>/* chessroads is a plain website (no offline install). Remove the service worker and caches left by older installable versions so visitors always get the latest page. */if("serviceWorker" in navigator)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister();});}).catch(function(){});if(window.caches&&caches.keys)caches.keys().then(function(ks){ks.forEach(function(k){if(/^(road2000|chessroads)-/.test(k))caches.delete(k);});}).catch(function(){});</script></body></html>

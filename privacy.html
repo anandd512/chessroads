@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>chessroads: privacy and terms</title>
+<meta name="description" content="What chessroads stores when you sign in, where it's kept, and how to download or delete it.">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#eef1f4;--surface:#fff;--ink:#1d2433;--muted:#5b6577;--line:#d3dae2;--brass-ink:#7a5200;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141a24;--surface:#1c2432;--ink:#e7ebf1;--muted:#9aa5b5;--line:#2e3848;--brass-ink:#e3ac3f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141a24;--surface:#1c2432;--ink:#e7ebf1;--muted:#9aa5b5;--line:#2e3848;--brass-ink:#e3ac3f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:1.9rem;line-height:1.2;margin:0 0 6px;letter-spacing:-.02em}
+h2{font-size:1.2rem;margin:32px 0 8px}
+p,li{color:var(--ink)}
+.sub{color:var(--muted);margin:0 0 24px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
+ul{padding-left:1.2em}li{margin:4px 0}
+a{color:var(--brass-ink)}
+.back{display:inline-block;margin-bottom:20px;font-weight:600;text-decoration:none}
+footer{margin-top:40px;color:var(--muted);font-size:.9rem}
+</style></head>
+<body><main>
+<a class="back" href="./">‹ Back to chessroads</a>
+<h1>Privacy and terms</h1>
+<p class="sub">Last updated 28 November 2026</p>
+
+<div class="card">
+<p><b>The short version.</b> You can use chessroads without an account. Then everything stays in your browser and nothing about you is sent to us.</p>
+<p style="margin-bottom:0">If you sign in, we keep your email address and your training progress so it can sync between your devices. We don’t sell or share it, show ads, or track you. You can download your data or delete your account at any time.</p>
+</div>
+
+<h2 id="what-we-store-when-you-sign-in">What we store when you sign in</h2>
+<ul>
+<li><b>Your email address.</b> If you sign in with Microsoft, we also keep your name and an account ID from Microsoft.</li>
+<li><b>Your training progress:</b> puzzles you’ve tried, opening lines, lessons, where you are in the plan, your puzzle rating and your settings.</li>
+<li><b>When your account was created</b> and when you last signed in.</li>
+</ul>
+<p>That’s all. There are no passwords to store. Microsoft sign-in only tells us your name, email address and account ID, and gives us no access to anything else in your Microsoft account.</p>
+
+<h2 id="sign-in-codes-and-abuse-protection">Sign-in codes and abuse protection</h2>
+<p>When you ask for a sign-in code, we store it only in scrambled (hashed) form and delete it within an hour. To stop people flooding inboxes with codes, we also keep a hashed form of your IP address for up to an hour. Hashed values can’t be turned back into the original.</p>
+
+<h2 id="where-it-s-kept">Where it’s kept</h2>
+<ul>
+<li>Accounts and progress are stored on Microsoft Azure in the Central India region.</li>
+<li>Code emails are sent by Azure Communication Services, which processes them in the United States.</li>
+<li>Our server keeps technical logs (which requests were made, and errors) for up to 90 days to fix problems. They don’t contain your progress.</li>
+</ul>
+
+<h2 id="what-stays-in-your-browser">What stays in your browser</h2>
+<p>Your progress is always saved in your browser’s storage, whether or not you sign in. When you’re signed in, a sign-in token is kept there too. chessroads doesn’t use cookies. The page loads its fonts from Google Fonts, so Google receives your browser’s request for those font files.</p>
+
+<h2 id="how-long-we-keep-it">How long we keep it</h2>
+<p>Until you delete your account. Sign-in codes and hashed IP addresses go within an hour; logs within 90 days.</p>
+
+<h2 id="your-choices">Your choices</h2>
+<ul>
+<li><b>Download your data:</b> Progress › Account › Download my data gives you everything we store, as a file.</li>
+<li><b>Delete your account:</b> Progress › Account › Delete account removes your account, its sign-in methods and its progress straight away. The copy in your browser stays, so you can keep using chessroads without an account.</li>
+<li><b>On a shared computer:</b> choose “Sign out and clear this browser” when you sign out.</li>
+</ul>
+
+<h2 id="children">Children</h2>
+<p>If you’re under 13, or under the age your country sets for agreeing to this yourself, ask a parent or guardian before creating an account. You can always use chessroads without one.</p>
+
+<h2 id="terms-of-use">Terms of use</h2>
+<ul>
+<li>chessroads is free and provided as it is, without guarantees. Training advice is for learning chess, and the engine can be wrong.</li>
+<li>Don’t misuse the service, for example by requesting codes for addresses that aren’t yours or sending automated requests.</li>
+<li>We may change or stop the service. Your browser copy and exported progress files keep working without an account.</li>
+<li>If these terms or this policy change in a way that matters, the app will tell you.</li>
+</ul>
+
+<h2 id="questions">Questions</h2>
+<p>Open an issue on <a href="https://github.com/anandd512/chessroads/issues">GitHub</a>. Don’t include personal details there; it’s public. Ask for a private channel if you need one.</p>
+
+<footer>chessroads is an independent, free project.</footer>
+</main></body></html>

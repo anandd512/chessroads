@@ -27,8 +27,9 @@ export interface UserDoc extends ItemDefinition {
   id: string // user id (uuid), also the partition key
   email?: string // a verified email address, if we have one
   name?: string
-  providers: Provider[] // sign-in methods this user has used
+  providers: Provider[] // legacy: sign-in methods used; publicUser derives the current list from identityIds
   identityIds: string[] // ids of every IdentityDoc pointing here (so account deletion can remove them)
+  identityLabels?: Record<string, string> // what to show for each identity, e.g. the Microsoft account's email or name
   createdAt: string
   lastSignInAt: string
 }

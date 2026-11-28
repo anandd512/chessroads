@@ -21,7 +21,7 @@
     "jose": "^5.9.6"
   },
   "devDependencies": {
-    "@types/node": "^22.10.0",
+    "@types/node": "^24.0.0",
     "typescript": "^5.7.2"
   }
 }

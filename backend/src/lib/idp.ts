@@ -10,6 +10,7 @@ export interface VerifiedIdentity {
   identityId: string // e.g. google:<sub>
   email?: string // only when the provider vouches that the address is verified
   name?: string
+  label?: string // display only (e.g. the account's address, even if unverified); never used for linking
 }
 
 // The providers' published signing keys (fetched and cached by jose). Exported so tests can swap in local keys.
@@ -50,7 +51,7 @@ export async function verifyGoogle(idToken: string, nonce: string): Promise<Veri
   const sub = str(payload.sub)
   if (!sub) throw new HttpError(401, 'Google sign-in could not be verified. Please try again.')
   const email = payload.email_verified === true ? str(payload.email)?.toLowerCase() : undefined
-  return { identityId: `google:${sub}`, email, name: str(payload.name) }
+  return { identityId: `google:${sub}`, email, name: str(payload.name), label: str(payload.email) ?? str(payload.name) }
 }
 
 export async function verifyMicrosoft(idToken: string, nonce: string): Promise<VerifiedIdentity> {
@@ -77,5 +78,10 @@ export async function verifyMicrosoft(idToken: string, nonce: string): Promise<V
   // Otherwise the Microsoft account still works; it just isn't linked by email.
   const rawEmail = str(payload.email)?.toLowerCase()
   const verified = tid === MICROSOFT_CONSUMER_TENANT || payload.xms_edov === true || payload.xms_edov === 'true'
-  return { identityId: `microsoft:${tid}:${oid}`, email: verified ? rawEmail : undefined, name: str(payload.name) }
+  return {
+    identityId: `microsoft:${tid}:${oid}`,
+    email: verified ? rawEmail : undefined,
+    name: str(payload.name),
+    label: rawEmail ?? str(payload.preferred_username)?.toLowerCase() ?? str(payload.name)
+  }
 }

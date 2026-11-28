@@ -1,0 +1,6 @@
+/infra/
+/src/
+/*.md
+/tsconfig.json
+/local.settings.json*
+/.vscode/
