@@ -108,7 +108,7 @@ func azure functionapp publish chessroadsad-api --typescript
 
 Then point the site at the API: set `API_DEFAULT` near the top of the account-and-sync section of `index.html` to the `apiBaseUrl` deployment output, and push. `connect-src` in the page's Content Security Policy already allows `*.azurewebsites.net`.
 
-Re-running step 2 is safe. The template computes the sender address itself, and Flex Consumption keeps the code package outside the app settings, so nothing that step 4 set is wiped. (The old Linux Consumption app had that problem, and it was limited to Node 22.)
+Re-running step 2 is safe. The template computes the sender address itself, and Flex Consumption keeps the code package outside the app settings, so nothing that step 4 set is wiped. (The Linux Consumption app it replaced had that problem and was limited to Node 22; it was deleted on 28 November 2026.)
 
 ### Microsoft client ID
 
@@ -152,7 +152,6 @@ The live deployment doesn't use Google sign-in. The button stays hidden while `G
 |---|---|
 | Resource group | `chessroads-rg` (Central India) |
 | API | `https://chessroadsad-api.azurewebsites.net/api` (Flex Consumption, Node 24) |
-| Old API | `chessroadsad-func` on the `chessroadsad-plan` Linux Consumption plan. The site no longer uses it, and it can be deleted |
 | Microsoft app registration | `chessroads`, client ID `1cbf15f9-5411-48bd-b5fc-f35349b32915`. Personal and work/school accounts, `email` and `xms_edov` optional claims, logo, home page, privacy and terms URLs. Publisher not yet verified |
 | Email sender | `DoNotReply@53162552-480a-4b16-8769-9d6b36b012f6.azurecomm.net`, display name "chessroads" (managed domain) |
 | Google | Not enabled |
