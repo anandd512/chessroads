@@ -1,6 +1,6 @@
 # chessroads backend
 
-Azure Functions backend for chessroads' optional accounts. It provides passwordless sign-in (Google, Microsoft, or a one-time code sent by email) and keeps each user's progress so it syncs across devices. The site itself is still a static page on GitHub Pages. With no backend configured, the page hides every account feature and works exactly as before.
+Azure Functions backend for chessroads' optional accounts. It provides passwordless sign-in (Microsoft, or a one-time code sent by email; Google is supported but switched off) and keeps each user's progress so it syncs across devices. The site itself is still a static page on GitHub Pages. With no backend configured, the page hides every account feature and works exactly as before.
 
 It is built the same way as the Artha sync backend: Cosmos DB serverless and a Consumption Functions plan (both inside Azure's free allowances at this scale), Blob Storage, Key Vault for secrets, and Azure Communication Services Email using its free Azure Managed Domain.
 
@@ -92,7 +92,10 @@ Then point the site at the API: set `API_DEFAULT` near the top of the account-an
 
 > **Gotcha (same as Artha):** `siteConfig.appSettings` in `main.bicep` *replaces* every app setting each time step 2 runs, wiping `ACS_SENDER_ADDRESS` and the package reference that `func … publish` set. If you re-run step 2, run steps 4 and 5 again straight after.
 
-### Google client ID
+### Google client ID (optional, not enabled)
+
+The live deployment doesn't use Google sign-in. The button stays hidden while `GOOGLE_CLIENT_ID` is empty. To turn it on:
+
 
 1. Go to [Google Cloud Console](https://console.cloud.google.com/apis/credentials), then **Create credentials › OAuth client ID › Web application**.
 2. Under **Authorized JavaScript origins**, add `https://anandd512.github.io` and `http://localhost:8000`.
@@ -107,6 +110,16 @@ Then point the site at the API: set `API_DEFAULT` near the top of the account-an
 3. Under **Authentication**, choose **Add a platform › Web**. Add the redirect URIs `https://anandd512.github.io/chessroads/` and `http://localhost:8000/`, and tick **ID tokens (used for implicit and hybrid flows)**.
 4. Optional: to link work and school accounts by email, go to **Token configuration › Add optional claim › ID** and add `email` and `xms_edov`.
 5. Use the **Application (client) ID** as `microsoftClientId` / `MICROSOFT_CLIENT_ID`. No secret is needed.
+
+### Live deployment
+
+| | |
+|---|---|
+| Resource group | `chessroads-rg` (Central India) |
+| API | `https://chessroadsad-func.azurewebsites.net/api` (Node 22, Linux Consumption) |
+| Microsoft app registration | `chessroads`, client ID `1cbf15f9-5411-48bd-b5fc-f35349b32915`, personal and work/school accounts, with the `email` and `xms_edov` optional claims |
+| Email sender | `DoNotReply@53162552-480a-4b16-8769-9d6b36b012f6.azurecomm.net` |
+| Google | Not enabled |
 
 ### Cost
 

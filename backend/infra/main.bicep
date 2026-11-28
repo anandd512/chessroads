@@ -25,8 +25,8 @@ param allowedOrigins array = [
 @description('Google OAuth client ID (public). Leave empty to hide the Google button.')
 param googleClientId string = ''
 
-@description('Microsoft Entra application (client) ID (public). Leave empty to hide the Microsoft button.')
-param microsoftClientId string = ''
+@description('Microsoft Entra application (client) ID (public). Empty hides the Microsoft button. Default: the live "chessroads" app registration.')
+param microsoftClientId string = '1cbf15f9-5411-48bd-b5fc-f35349b32915'
 
 var storageAccountName = toLower('${namePrefix}st')
 var emailServiceName = toLower('${namePrefix}-email')
