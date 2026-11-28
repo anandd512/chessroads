@@ -487,7 +487,7 @@ function localSave(){mem=PR;try{localStorage.setItem(KEY,JSON.stringify(PR));}ca
 // supported by the same code but stays hidden until the backend has a Google client ID.
 // API_DEFAULT is the deployed Function App's /api address; while it's empty, everything account-related is hidden.
 // To try a local backend: localStorage.setItem('chessroads_api','http://localhost:7071/api') and reload.
-const API_DEFAULT='https://chessroadsad-func.azurewebsites.net/api';
+const API_DEFAULT='https://chessroadsad-api.azurewebsites.net/api';
 const API_BASE=(()=>{let o='';try{o=localStorage.getItem('chessroads_api')||'';}catch(e){}return (o||API_DEFAULT).replace(/\/+$/,'');})();
 const AUTH_KEY='chessroads_auth',OIDC_KEY='chessroads_oidc',SYNCED_KEY='chessroads_synced';
 const PRIVACY_URL='privacy.html';

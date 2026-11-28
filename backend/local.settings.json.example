@@ -11,6 +11,7 @@
     "ACS_SENDER_ADDRESS": "DoNotReply@<generated-guid>.azurecomm.net",
     "GOOGLE_CLIENT_ID": "<OAuth client ID from Google Cloud Console, or leave empty to hide the Google button>",
     "MICROSOFT_CLIENT_ID": "<Application (client) ID from the Entra app registration, or leave empty to hide the Microsoft button>",
+    "EMAIL_IP_HOURLY_LIMIT": "6",
     "DEV_LOG_CODES": "false"
   }
 }
