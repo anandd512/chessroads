@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "chessroads",
+    "slug": "chessroads",
+    "version": "1.0.0",
+    "scheme": "chessroads",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "io.github.anandd512.chessroads",
+      "supportsTablet": true,
+      "config": { "usesNonExemptEncryption": false },
+      "infoPlist": { "CFBundleDisplayName": "chessroads" }
+    },
+    "android": { "package": "io.github.anandd512.chessroads" },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-sharing",
+      "expo-asset",
+      "expo-font",
+      "expo-web-browser",
+      ["expo-splash-screen", { "image": "./assets/splash-icon.png", "imageWidth": 120, "backgroundColor": "#eef1f4", "dark": { "image": "./assets/splash-icon.png", "backgroundColor": "#141a24" } }]
+    ],
+    "experiments": { "typedRoutes": false },
+    "extra": {
+      "apiBase": "https://chessroadsad-api.azurewebsites.net/api",
+      "microsoftSignIn": false
+    }
+  }
+}

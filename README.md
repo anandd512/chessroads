@@ -28,7 +28,7 @@ You never have to decide what to study next.
 | **It explains, not just marks** | Play a wrong move in a puzzle and Stockfish shows the reply that refutes it, and why. Every move you play in the repertoire comes with a reason. |
 | **Built to stick** | Missed puzzles and learned opening lines come back on a spaced-repetition schedule, so what you learn this week is still there in month five. |
 | **Free and private** | No ads, and no account needed: your progress is saved in your browser. If you want it on every device, sign in with Microsoft or a code sent to your email (no password) and it syncs. Only your email address and progress are stored, and you can download or delete them any time ([privacy and terms](privacy.html)). |
-| **Works anywhere** | It's a web page: open it on a laptop, tablet or phone. |
+| **Works anywhere** | It's a web page: open it on a laptop, tablet or phone. There is also a native iPhone and iPad app that uses the same account and syncs with the website. |
 
 ## What you train
 
@@ -92,6 +92,7 @@ engine/                     Stockfish 19 light (single-threaded WebAssembly buil
 icon-192.png                Favicon
 tools/validate-content.mjs  Content checker (development only)
 backend/                    Azure Functions: passwordless sign-in and progress sync (see backend/README.md)
+mobile/                     The iPhone and iPad app (Expo). Same content, engine, progress format and account (see mobile/README.md)
 .nojekyll                   Tells GitHub Pages to serve the files as they are
 PRODUCT_REVIEW.md           Product and UX review
 ```
@@ -113,6 +114,8 @@ node tools/validate-content.mjs
 ```
 
 It replays every line, puzzle and lesson position with the app's own chess code and checks the 24-week plan's references. It exits with an error if anything is illegal or broken, and warns about learner moves without an explanation.
+
+The iOS app reads its content from this page. After editing content, also run `npm run content` and `npm test` in `mobile/`. The tests check that the app's chess rules and progress merging still match this page exactly.
 
 ## Credits
 
