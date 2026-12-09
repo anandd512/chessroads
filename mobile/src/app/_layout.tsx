@@ -68,6 +68,7 @@ function Shell() {
         <Stack.Screen name="road" options={{ title: 'The 24-week road' }} />
         <Stack.Screen name="about" options={{ title: 'About' }} />
         <Stack.Screen name="board" options={{ title: 'Board' }} />
+        <Stack.Screen name="games" options={{ title: 'Your games' }} />
       </Stack>
       <EngineHost />
       <Toaster />

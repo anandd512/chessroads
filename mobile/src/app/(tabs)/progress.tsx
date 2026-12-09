@@ -13,6 +13,8 @@ import { ratingText, ratingLabel, repertoireMastered } from '@/lib/training'
 import { useAccount, accountLabel, syncNow, flushCloud, signOutFlow, deleteAccountFlow, removeIdentityFlow, downloadAccountData, exportProgress, importProgress, authConfig, AuthConfig, signInMethodsText, PRIVACY_URL } from '@/lib/account'
 import { useDevicePrefs, setDevicePref } from '@/lib/device'
 import { ask, toast } from '@/lib/dialogs'
+import { registerMine } from '@/lib/games'
+import { SkillCards, CheckpointList } from '@/ui/Progression'
 
 function relTime(t: number) {
   if (!t) return 'not yet'; const s = (Date.now() - t) / 1000
@@ -23,6 +25,7 @@ function relTime(t: number) {
 export default function ProgressScreen() {
   const c = useTheme(); const S = useProgress(); const acct = useAccount(); const dev = useDevicePrefs()
   const [showAll, setShowAll] = useState(false)
+  registerMine()
   const puz = Object.values(S.puz); const tried = puz.length; const clean = puz.filter((x) => (x.first != null ? x.first : x.ok)).length
   const lessons = Object.values(S.lessons).filter((x) => x.complete).length
 
@@ -48,6 +51,11 @@ export default function ProgressScreen() {
         <Stat value={`${lessons}/${MID.length + END.length}`} label="Lessons done" />
         <Stat value={S.plan.log.length} label="Sessions finished" />
       </View>
+
+      <SectionTitle>Skill profile</SectionTitle>
+      <SkillCards />
+      <SectionTitle>Checkpoints</SectionTitle>
+      <CheckpointList />
 
       {S.rhist.length > 1 ? (<>
         <SectionTitle>Puzzle rating</SectionTitle>

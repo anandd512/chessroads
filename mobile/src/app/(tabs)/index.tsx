@@ -12,6 +12,8 @@ import { DAY, MAX_CARRY, hasProgress, progressSummary, Task } from '@/lib/progre
 import { startTask } from '@/lib/nav'
 import { ask } from '@/lib/dialogs'
 import { setLastSummary } from '@/lib/session'
+import { cpStatus, registerMine } from '@/lib/games'
+import { CpRow, StillOpen, GamesCard } from '@/ui/Progression'
 
 export default function Today() {
   const c = useTheme()
@@ -27,6 +29,7 @@ export default function Today() {
     )
   }
 
+  registerMine()
   const s = curSession(); const wk = PLAN[s.wi]
   const next = s.tasks.find((t) => !taskDone(t))
   const allDone = !next
@@ -80,14 +83,17 @@ export default function Today() {
       <Card>
         <T v="overline" color={c.brassInk}>Checkpoint</T>
         <T v="headline">{wk.cp}</T>
+        <CpRow r={cpStatus(s.wi)} />
         <T v="overline" color={c.muted} style={{ marginTop: space.sm }}>Tactics themes</T>
         <Muted>{wk.sets.length ? wk.sets.map((x) => THEMES[x][0]).join(', ') : 'Mixed rated puzzles'}</Muted>
       </Card>
+      <StillOpen wi={s.wi} />
       <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.sm }}>
         <Stat value={ratingText()} label={ratingLabel()} />
         <Stat value={dueReviews().length} label="Puzzles to review" />
         <Stat value={dueLines().length} label="Lines due" />
       </View>
+      <GamesCard />
 
       <Group style={{ marginTop: space.lg }}>
         <Row icon="map.fill" iconColor={c.brass} title="The 24-week road" subtitle="See every week, or jump ahead" onPress={() => router.push('/road')} />

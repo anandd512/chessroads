@@ -14,6 +14,7 @@ import { think, warmEngine } from '@/lib/engine'
 import { haptic } from '@/lib/device'
 import { choose, toast } from '@/lib/dialogs'
 import { backToToday } from '@/lib/nav'
+import { MINE_META, registerMine, shortDate } from '@/lib/games'
 
 type Mode = 'watch' | 'play' | 'wrong' | 'done' | 'calc' | 'empty'
 
@@ -22,7 +23,8 @@ export default function PuzzleScreen() {
   const q = useLocalSearchParams<{ kind: 'set' | 'rated' | 'review'; set?: string; task?: string; target?: string; restart?: string; title?: string }>()
   const kind = q.kind || 'rated'; const set = q.set; const task = q.task; const target = q.target ? +q.target : 0
   if (set?.startsWith('feat')) eco() // opening puzzles live with the encyclopedia
-  const title = q.title || (kind === 'rated' ? 'Rated puzzles' : kind === 'review' ? 'Mistake review' : setTitle(set!))
+  registerMine() // puzzles from your own games
+  const title = q.title || (kind === 'rated' ? 'Rated puzzles' : kind === 'review' ? 'Mistake review' : set === 'mine' ? 'Your mistakes' : setTitle(set!))
 
   const g = useRef(new Chess()).current
   const [ply, setPly] = useState(0); const tick = () => setPly((n) => n + 1)
@@ -66,7 +68,8 @@ export default function PuzzleScreen() {
       const mv = g.findUci(s.sol[0]); if (!mv) return; g.make(mv); s.step = 1; tick()
       if (s.calc) return startCalc()
       setMovable(u); setMode('play')
-      say('info', 'Your move', kind === 'set' && set && THEMES[set] ? THEMES[set][2] : 'Checks, captures, threats.')
+      const me = MINE_META[next[0]]
+      say('info', 'Your move', me ? `From your game vs ${me.opp}. Here you played ${me.mv}${u ? '…' : '.'}${me.s}. Find a stronger move.` : kind === 'set' && set && THEMES[set] ? THEMES[set][2] : 'Checks, captures, threats.')
     }, 700)
   }
   useEffect(() => { run(nextPuzzle()) }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -75,10 +78,11 @@ export default function PuzzleScreen() {
 
   function undoWrong() { const s = st.current; if (!s.wrong) return; g.undo(); s.wrong = false; s.wrongTok++; setArrows([]); tick() }
 
-  function finishP(ok: boolean) {
+  function finishP(ok: boolean, alt?: boolean) {
     const s = st.current; const pz = currentP.current!; s.over = true; setMovable(null); bump(task)
     const tags = pz[4].split(' ').filter((t) => THEMES[t]).map((t) => THEMES[t][0])
-    const tagTxt = tags.length ? 'Themes: ' + tags.join(', ') + '. ' : ''
+    const me = MINE_META[pz[0]]
+    const tagTxt = (tags.length ? 'Themes: ' + tags.join(', ') + '. ' : '') + (me ? (alt ? `Different from Stockfish’s ${me.b}, but just as strong. ` : `In your game you played ${me.s}. ${me.b} was stronger, by about ${(me.l / 100).toFixed(1)} pawns. `) : '')
     if (ok) { haptic.good(); say('good', s.fails || s.hints ? 'Solved' : 'Solved first try', tagTxt + (kind === 'rated' ? `Puzzle rating ${ratingText()}.` : '')) }
     else say('bad', 'Added to your review queue', tagTxt + 'It will come back so you learn the pattern.' + (kind === 'rated' ? ` Puzzle rating ${ratingText()}.` : ''))
     setMode('done')
@@ -97,6 +101,15 @@ export default function PuzzleScreen() {
       say('good', 'Correct', 'Keep going.'); setMovable(null); await later(450); if (!live(myRun) || s.over) return
       const r = g.findUci(s.sol[s.step]); if (!r) return; g.make(r); s.step++; tick(); setMovable(user); say('info', 'Good – the opponent replied', 'Find the next move.')
     } else {
+      // A position from your own game can have more than one good move: accept any move Stockfish rates as nearly as strong.
+      const me = MINE_META[currentP.current![0]]
+      if (me && s.step === 1) {
+        g.make(mv); setMovable(null); tick(); say('info', 'Checking…', '')
+        const r = await think(g, 600); if (!live(myRun) || s.over) return
+        const alt = r ? -clampScore(r.score) : -9999
+        if (alt >= me.ev - 60 || (me.ev >= 2500 && alt >= 2500)) { s.step = s.sol.length; result(true); return finishP(true, true) }
+        g.undo(); tick()
+      }
       s.fails++; result(false); g.make(mv); s.wrong = true; const tok = ++s.wrongTok; setMovable(null); tick(); haptic.bad()
       say('bad', 'Not the move', 'Checking why…'); setMode('wrong')
       const r = await think(g, 550); if (!live(myRun) || !s.wrong || tok !== s.wrongTok) return
@@ -165,7 +178,7 @@ export default function PuzzleScreen() {
   }
 
   const goal = target; const prog = task ? taskProg(task) : 0; const doneTask = !!goal && prog >= goal
-  const info = p ? (kind === 'set' ? `Puzzle ${SETS[set!].indexOf(p) + 1} of ${SETS[set!].length}` : `Rating ${p[3]}`) : ''
+  const info = p ? (MINE_META[p[0]] ? 'From your game · ' + shortDate(MINE_META[p[0]].t) : kind === 'set' ? `Puzzle ${SETS[set!].indexOf(p) + 1} of ${SETS[set!].length}` : `Rating ${p[3]}`) : ''
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>

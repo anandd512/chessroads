@@ -141,6 +141,7 @@ svg.arrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
 .grid.skills{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}.skills .skill{display:flex;flex-direction:column;gap:6px}.sv{font-size:1.6rem;letter-spacing:-.02em}.trend{font-size:.8rem;font-weight:700;color:var(--muted);white-space:nowrap}.trend.up{color:var(--good)}.trend.down{color:var(--bad)}
 .callout{border-left:3px solid var(--brass);background:var(--brass-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:8px 0}
 .cats{display:grid;gap:6px;margin-top:12px}.cat{display:grid;grid-template-columns:minmax(120px,1fr) 2fr 28px;gap:10px;align-items:center;font-size:.9rem}.cat b{text-align:right}
+.trow{padding:6px 0;border-top:1px solid var(--line);font-size:.92rem}.linkish{border:0;background:none;padding:0;color:inherit;text-align:left;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;cursor:pointer}.linkish:hover{text-decoration-color:currentColor}
 .gline{padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}.glist{display:grid;gap:10px}.game .gl-op{font-size:.9rem;margin-top:8px}.gl-mist{margin:8px 0 0;padding-left:1.1em;font-size:.9rem}.gl-mist li{margin:3px 0}
 details.tile summary{cursor:pointer}textarea.search{max-width:none;resize:vertical}
 .coach{border-radius:10px;padding:14px 16px;background:var(--surface);border:1px solid var(--line);font-family:var(--serif);line-height:1.55}
@@ -1384,15 +1385,15 @@ function drillView(s,bv,say,ctrl,wrap,done,nav){const user=s.user==='w'?0:1;let 
 
 // ---- your games: import, engine analysis, personal puzzles and the repertoire check ----
 // Games come from the public Chess.com and Lichess game APIs, or from pasted PGN. Stockfish analyses each one in the
-// browser. Your costliest mistakes become puzzles in the review queue, and every opening is compared with your
-// repertoire. Saved in PR.imp (linked account), PR.ig (game summaries) and PR.mine (personal puzzles); see
-// IMPROVEMENT_LOOP.md for why these exist.
+// browser. Your costliest mistakes become puzzles in the review queue, each mistake is named by its motif (fork, pin,
+// back rank…), clock data shows how you use your time, and every opening is compared with your repertoire. Saved in
+// PR.imp (linked account), PR.ig (game summaries) and PR.mine (personal puzzles); see IMPROVEMENT_LOOP.md.
 const IG_MAX=60,MINE_MAX=200,AN_MS=140,AN_PLIES=120,IMPORT_N=12,STD_START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w';
 const SITE={chesscom:'Chess.com',lichess:'Lichess',pgn:'PGN'};
-// Mistake kinds, how they read to the player, and what to practise for each.
+// Mistake kinds without a recognised motif: how they read, and what to practise.
 const MCAT={hanging:['Left material hanging','Pieces or pawns left where your opponent could take them for free.','Practise: hanging pieces',()=>puzzleScreen({kind:'set',set:'hangingPiece'})],
   tactic:['Missed a winning tactic','A capture or check that won material, which you didn’t play.','Practise: rated puzzles',()=>puzzleScreen({kind:'rated'})],
-  mateAllowed:['Allowed a mating attack','Moves that let your opponent force mate.','Practise: back-rank mates',()=>puzzleScreen({kind:'set',set:'backRankMate'})],
+  mateAllowed:['Allowed a mating attack','Moves that let your opponent force mate.','Practise: mate in 2',()=>puzzleScreen({kind:'set',set:'mateIn2'})],
   mateMissed:['Missed a mate','You had a forced mate and played something else.','Practise: mate in 2',()=>puzzleScreen({kind:'set',set:'mateIn2'})],
   endgame:['Endgame technique','Mistakes once most of the pieces were off the board.','Open the endgame lessons',()=>go('lessons')],
   opening:['Opening mistakes','Costly moves in the first ten moves.','Check your openings',()=>gamesScreen('rep')],
@@ -1401,49 +1402,47 @@ const igList=()=>Object.values(PR.ig||{}).sort((a,b)=>b.t-a.t);
 const avgOf=(L,k)=>L.length?L.reduce((a,g)=>a+(g[k]||0),0)/L.length:null;
 const sumOf=(L,k)=>L.reduce((a,g)=>a+(g[k]||0),0);
 const shortDate=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'});
+const fmtClock=s=>{s=Math.max(0,Math.round(s));const m=Math.floor(s/60),x=s%60;return m>=60?Math.floor(m/60)+':'+String(m%60).padStart(2,'0')+':'+String(x).padStart(2,'0'):m+':'+String(x).padStart(2,'0');};
 function agoText(t){const s=(Date.now()-t)/1000;if(s<90)return 'just now';if(s<5400)return Math.round(s/60)+' minutes ago';if(s<129600)return Math.round(s/3600)+' hours ago';return Math.round(s/86400)+' days ago';}
-function strHash(s){let x=2166136261;for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,16777619);}return (x>>>0).toString(36);}
 // Personal puzzles use the Lichess puzzle format ([id, FEN before the opponent's move, "opponent best", rating, themes])
 // so the puzzle screen, review queue and results work unchanged. p.me holds where the position came from.
-function registerMine(){const L=[];for(const [id,x] of Object.entries(PR.mine||{})){const p=[id,x.f,x.m,1500,'personal'];p.me=x;PUZ[id]=p;L.push(p);}L.sort((a,b)=>(b.me.t||0)-(a.me.t||0));SETS.mine=L;}
-// ---- reading games ----
+function registerMine(){const L=[];for(const [id,x] of Object.entries(PR.mine||{})){const p=[id,x.f,x.m,1500,'personal'+(x.mo?' '+x.mo:'')];p.me=x;PUZ[id]=p;L.push(p);}L.sort((a,b)=>(b.me.t||0)-(a.me.t||0));SETS.mine=L;}
+
+// ---- game analysis core: pure functions, mirrored in mobile/src/lib/games.ts (checked by mobile/tests/parity.mjs) ----
+function strHash(s){let x=2166136261;for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,16777619);}return (x>>>0).toString(36);}
 function pgnSans(txt){const s=String(txt).replace(/\[[^\]]*\]/g,' ').replace(/\{[^}]*\}/g,' ').replace(/;[^\n]*/g,' ');let d=0,o='';
   for(const ch of s){if(ch==='('){d++;continue;}if(ch===')'){d=Math.max(0,d-1);continue;}if(!d)o+=ch;}
   return o.replace(/\$\d+/g,' ').replace(/\d+\.(\.\.)?/g,' ').split(/\s+/).map(x=>x.replace(/[!?]+$/,'')).filter(x=>x&&!/^(1-0|0-1|1\/2-1\/2|\*)$/.test(x));}
+// Clock after each move, in seconds, from PGN comments like {[%clk 0:09:58.5]}.
+function pgnClocks(txt){return [...String(txt).matchAll(/\[%clk\s+(\d+):(\d+):(\d+(?:\.\d+)?)\]/g)].map(m=>+m[1]*3600+ +m[2]*60+ +m[3]);}
+function parseTC(tc){const m=/^(\d+)(?:\+(\d+))?$/.exec(String(tc||'').trim());return m?[+m[1],+(m[2]||0)]:null;}
 function legalPrefix(sans){const g=new Chess();const out=[];for(const s of sans){const m=g.findSan(s);if(!m)break;out.push(g.san(m));g.make(m);}return out;}
+const clocksFor=(tc,clk,n)=>tc&&clk&&clk.length>=n?clk.slice(0,n):null;
 function fromChesscom(x,user){const u=user.toLowerCase();const W=x.white||{},Bk=x.black||{};const c=(W.username||'').toLowerCase()===u?0:(Bk.username||'').toLowerCase()===u?1:-1;
   if(c<0||x.rules!=='chess'||(x.initial_setup&&!x.initial_setup.startsWith(STD_START)))return null;
   const me=c?Bk:W,op=c?W:Bk;const sans=legalPrefix(pgnSans(x.pgn||''));if(sans.length<8)return null;
-  const draw=['agreed','repetition','stalemate','insufficient','50move','timevsinsufficient'].includes(me.result);
-  return {id:'cc:'+(x.uuid||String(x.url||'').split('/').pop()),site:'chesscom',url:x.url||'',t:(x.end_time||0)*1000,c,res:me.result==='win'?'win':draw?'draw':'loss',tc:x.time_class||'',r:me.rating||null,or:op.rating||null,opp:op.username||'Opponent',sans};}
+  const draw=['agreed','repetition','stalemate','insufficient','50move','timevsinsufficient'].includes(me.result),tc=parseTC(x.time_control);
+  return {id:'cc:'+(x.uuid||String(x.url||'').split('/').pop()),site:'chesscom',url:x.url||'',t:(x.end_time||0)*1000,c,res:me.result==='win'?'win':draw?'draw':'loss',tc:x.time_class||'',r:me.rating||null,or:op.rating||null,opp:op.username||'Opponent',sans,
+    ti:tc?tc[0]:0,tn:tc?tc[1]:0,clk:clocksFor(tc,pgnClocks(x.pgn||''),sans.length),to:me.result==='timeout'?1:0};}
 function fromLichess(x,user){const u=user.toLowerCase(),P=x.players||{};const nm=p=>p&&p.user?p.user.name:'';const c=nm(P.white).toLowerCase()===u?0:nm(P.black).toLowerCase()===u?1:-1;
   if(c<0||x.variant!=='standard'||x.initialFen||x.status==='aborted'||x.status==='noStart')return null;const me=c?P.black:P.white,op=c?P.white:P.black;
   const sans=legalPrefix(String(x.moves||'').split(' ').filter(Boolean));if(sans.length<8)return null;
-  return {id:'li:'+x.id,site:'lichess',url:'https://lichess.org/'+x.id+(c?'/black':''),t:x.lastMoveAt||x.createdAt||Date.now(),c,res:x.winner?(x.winner===(c?'black':'white')?'win':'loss'):'draw',tc:x.speed||'',r:me.rating||null,or:op.rating||null,opp:nm(op)||(op&&op.aiLevel?'Stockfish level '+op.aiLevel:'Anonymous'),sans};}
-function parsePgnGames(text,side,name){const out=[];const nmL=(name||'').trim().toLowerCase();
+  const res=x.winner?(x.winner===(c?'black':'white')?'win':'loss'):'draw',tc=x.clock?[x.clock.initial,x.clock.increment]:null;
+  return {id:'li:'+x.id,site:'lichess',url:'https://lichess.org/'+x.id+(c?'/black':''),t:x.lastMoveAt||x.createdAt||Date.now(),c,res,tc:x.speed||'',r:me.rating||null,or:op.rating||null,opp:nm(op)||(op&&op.aiLevel?'Stockfish level '+op.aiLevel:'Anonymous'),sans,
+    ti:tc?tc[0]:0,tn:tc?tc[1]:0,clk:clocksFor(tc,Array.isArray(x.clocks)?x.clocks.map(v=>v/100):null,sans.length),to:x.status==='outoftime'&&res==='loss'?1:0};}
+function parsePgnGames(text,side,name,now){const out=[];const nmL=(name||'').trim().toLowerCase();
   for(const ch of String(text).replace(/\r/g,'').split(/\n\s*\n(?=\s*\[)/)){const hd={};ch.replace(/\[(\w+)\s+"([^"]*)"\]/g,(_,k,v)=>{hd[k]=v;return '';});
     if((hd.FEN&&!hd.FEN.startsWith(STD_START))||(hd.Variant&&!/standard/i.test(hd.Variant)))continue;
     const sans=legalPrefix(pgnSans(ch));if(sans.length<8)continue;
     const c=side==='w'?0:side==='b'?1:nmL&&(hd.White||'').toLowerCase()===nmL?0:nmL&&(hd.Black||'').toLowerCase()===nmL?1:-1;if(c<0)continue;
     const R=hd.Result||'*',res=R==='1-0'?(c?'loss':'win'):R==='0-1'?(c?'win':'loss'):'draw';
-    const dm=/^(\d{4})\.(\d{2})\.(\d{2})$/.exec(hd.UTCDate||hd.Date||'');const t=dm?Date.UTC(+dm[1],+dm[2]-1,+dm[3],12):Date.now();
-    const base=parseInt((hd.TimeControl||'').split('+')[0],10);const tc=!base?'classical':base<180?'bullet':base<600?'blitz':base<1800?'rapid':'classical';
+    const dm=/^(\d{4})\.(\d{2})\.(\d{2})$/.exec(hd.UTCDate||hd.Date||'');const t=dm?Date.UTC(+dm[1],+dm[2]-1,+dm[3],12):(now||Date.now());
+    const tcv=parseTC(hd.TimeControl),base=tcv?tcv[0]:0,tc=!base?'classical':base<180?'bullet':base<600?'blitz':base<1800?'rapid':'classical';
     const link=/^https?:\/\//.test(hd.Link||'')?hd.Link:/^https?:\/\//.test(hd.Site||'')?hd.Site:'';
-    out.push({id:'pgn:'+strHash((hd.White||'')+'|'+(hd.Black||'')+'|'+(hd.Date||'')+'|'+sans.join(' ')),site:'pgn',url:link,t,c,res,tc,r:+(c?hd.BlackElo:hd.WhiteElo)||null,or:+(c?hd.WhiteElo:hd.BlackElo)||null,opp:(c?hd.White:hd.Black)||'Opponent',sans});}
+    out.push({id:'pgn:'+strHash((hd.White||'')+'|'+(hd.Black||'')+'|'+(hd.Date||'')+'|'+sans.join(' ')),site:'pgn',url:link,t,c,res,tc,r:+(c?hd.BlackElo:hd.WhiteElo)||null,or:+(c?hd.WhiteElo:hd.BlackElo)||null,opp:(c?hd.White:hd.Black)||'Opponent',sans,
+      ti:base,tn:tcv?tcv[1]:0,clk:clocksFor(tcv,pgnClocks(ch),sans.length),to:/time/i.test(hd.Termination||'')&&res==='loss'?1:0});}
   return out;}
-async function fetchGames(site,user){user=String(user||'').trim();if(!/^[A-Za-z0-9_-]{2,30}$/.test(user))throw new Error('That doesn’t look like a username. Usernames use letters, numbers, - and _.');
-  const name=SITE[site];try{
-    if(site==='lichess'){const r=await fetch(`https://lichess.org/api/games/user/${encodeURIComponent(user)}?max=${IMPORT_N*2}&moves=true&clocks=false&evals=false&opening=false`,{headers:{Accept:'application/x-ndjson'}});
-      if(r.status===404)throw new Error(`Lichess has no player called “${user}”.`);if(r.status===429)throw new Error('Lichess asked us to slow down. Try again in a minute.');if(!r.ok)throw new Error(`Lichess didn’t answer just now (error ${r.status}). Try again, or paste PGN instead.`);
-      return (await r.text()).split('\n').filter(Boolean).map(l=>{try{return fromLichess(JSON.parse(l),user);}catch(e){return null;}}).filter(Boolean);}
-    const r=await fetch(`https://api.chess.com/pub/player/${encodeURIComponent(user.toLowerCase())}/games/archives`);
-    if(r.status===404)throw new Error(`Chess.com has no player called “${user}”.`);if(!r.ok)throw new Error(`Chess.com didn’t answer just now (error ${r.status}). Try again, or paste PGN instead.`);
-    const months=((await r.json()).archives||[]).slice(-3).reverse(),out=[];
-    for(const u of months){const g=await fetch(u);if(!g.ok)break;out.push(...((await g.json()).games||[]).map(x=>fromChesscom(x,user)).filter(Boolean));if(out.length>=IMPORT_N*2)break;}
-    return out;}
-  catch(e){if(e instanceof TypeError)throw new Error(`Couldn’t reach ${name} from this browser. Check your connection, or paste PGN instead.`);throw e;}}
-// ---- repertoire check ----
-// The repertoire line that matches the game longest decides where the game left your preparation, and who left it.
+// Repertoire check: the line that matches the game longest decides where the game left your preparation, and who left it.
 let ECO_SANS=null;
 function opCheck(sans,c){const side=c?'b':'w',norm=s=>s.replace(/[+#]/g,''),G=sans.map(norm);let best=null,bk=0;
   for(const L of D.openings){if(L.side!==side)continue;const M=L.moves.map(x=>norm(x[0]));let k=0;while(k<M.length&&k<G.length&&M[k]===G[k])k++;
@@ -1453,13 +1452,82 @@ function opCheck(sans,c){const side=c?'b':'w',norm=s=>s.replace(/[+#]/g,''),G=sa
   r.by=(bk%2)===c?'me':'opp';r.exp=best?best.moves[bk][0]:'';
   if(r.by==='opp'){if(!ECO_SANS)ECO_SANS=ECO_ROWS.map(x=>x[2].split(' '));let bl=bk;ECO_SANS.forEach((E,i)=>{if(E.length<=bl||E.length>G.length)return;for(let j=0;j<E.length;j++)if(norm(E[j])!==G[j])return;bl=E.length;r.eco=i;});}
   return r;}
+// Motifs: what a move does, from the mover's side. Mates first, then discovered checks, forks, pins and skewers, and
+// discovered attacks on a queen or rook. The name matches a puzzle theme, so the diagnosis can link to its practice.
+const MV=[0,1,3,3,5,9,100];
+const sideOf=p=>p&8?1:0;
+function pieceAttacks(b,s){const p=b[s],t=p&7,out=[];const ray=(ds,slide)=>{for(const d of ds){let x=s+d;while(!(x&0x88)){out.push(x);if(!slide||b[x])break;x+=d;}}};
+  if(t===1)ray(sideOf(p)?[15,17]:[-15,-17],false);else if(t===2)ray([-33,-31,-18,-14,14,18,31,33],false);else if(t===3)ray([-17,-15,15,17],true);
+  else if(t===4)ray([-16,-1,1,16],true);else if(t===5)ray([-17,-16,-15,-1,1,15,16,17],true);else if(t===6)ray([-17,-16,-15,-1,1,15,16,17],false);return out;}
+function motifOf(g,m){const us=g.turn,them=us^1;g.make(m);try{const b=g.b,mv=b[m.to]&7;
+  if(g.inCheck()&&!g.moves().length){const k=g.ks[them],back=them?0:7;
+    if(mv===2&&[-17,-16,-15,-1,1,15,16,17].every(d=>{const x=k+d;return !!(x&0x88)||(!!b[x]&&sideOf(b[x])===them);}))return 'smotheredMate';
+    if((mv===4||mv===5)&&(k>>4)===back&&(m.to>>4)===back)return 'backRankMate';
+    return 'mateIn1';}
+  if(g.inCheck()){const k=g.ks[them];for(let s=0;s<128;s++){if(s&0x88){s+=7;continue;}if(s!==m.to&&b[s]&&sideOf(b[s])===us&&pieceAttacks(b,s).includes(k))return 'discoveredAttack';}}
+  if(mv!==6){const tg=pieceAttacks(b,m.to).filter(x=>b[x]&&sideOf(b[x])===them&&((b[x]&7)===6||MV[b[x]&7]>MV[mv]||!g.attacked(x,them)));
+    if(tg.length>=2&&tg.some(x=>(b[x]&7)===6||MV[b[x]&7]>MV[mv]))return 'fork';}
+  if(mv>=3&&mv<=5){const ds=mv===3?[-17,-15,15,17]:mv===4?[-16,-1,1,16]:[-17,-16,-15,-1,1,15,16,17];
+    for(const d of ds){let first=-1;for(let x=m.to+d;!(x&0x88);x+=d){if(!b[x])continue;if(sideOf(b[x])!==them)break;if(first<0){first=x;continue;}
+      const a=MV[b[first]&7],z=MV[b[x]&7];if(z>a&&z>=3)return 'pin';if(a>z&&z>=3&&(a===100||z>=MV[mv]||!g.attacked(x,them)))return 'skewer';break;}}}
+  for(let s=0;s<128;s++){if(s&0x88){s+=7;continue;}const p=b[s];if(!p||s===m.to||sideOf(p)!==us||(p&7)<3||(p&7)>5)continue;
+    const hits=pieceAttacks(b,s).filter(x=>b[x]&&sideOf(b[x])===them&&MV[b[x]&7]>=5&&MV[b[x]&7]>MV[p&7]);if(!hits.length)continue;
+    g.undo();const before=pieceAttacks(g.b,s).some(x=>hits.includes(x));g.make(m);if(!before)return 'discoveredAttack';}
+  return '';}finally{g.undo();}}
+function mistakeCat(c,pm,bm,reply,e0,e1,k){if(e1<=-2500)return 'mateAllowed';if(e0>=2500)return 'mateMissed';
+  c.make(pm);let hang=false;if(reply&&reply.cap){try{hang=seeNet(c,reply)>=150;}catch(e){}}c.undo();if(hang)return 'hanging';
+  c.make(bm);const chk=c.inCheck();c.undo();if(bm.cap||chk)return 'tactic';
+  let mat=0;for(let s=0;s<128;s++){if(s&0x88){s+=7;continue;}const t=c.b[s]&7;if(t>=2&&t<=5)mat+=[0,0,3,3,5,9][t];}if(mat<=26)return 'endgame';
+  return k<20?'opening':'plan';}
+// The motif you missed (in Stockfish's move) or allowed (in your opponent's best reply).
+function mistakeMotif(c,pm,bm,reply,cat){let missed='',allowed='';try{missed=motifOf(c,bm);}catch(e){}if(reply){c.make(pm);try{allowed=motifOf(c,reply);}catch(e){}c.undo();}
+  if(cat==='hanging')return {mo:allowed&&allowed!=='mateIn1'?allowed:'hangingPiece',dir:'allowed'};
+  if(cat==='mateAllowed')return {mo:allowed||'mateIn2',dir:'allowed'};
+  if(cat==='mateMissed')return {mo:missed||'mateIn2',dir:'missed'};
+  if(missed)return {mo:missed,dir:'missed'};if(allowed)return {mo:allowed,dir:'allowed'};return {mo:'',dir:''};}
+// Time use from the clock after each move: time spent per move, time trouble (under a tenth of the base time left)
+// and quick mistakes (under 5 seconds, with time to spare).
+function timeStats(c0,clk,ti,tn,found){if(!clk||!clk.length||!ti)return null;const low=Math.max(ti*0.1,5),sp={};let n=0,sum=0,open=0,lowN=0;
+  for(let k=c0;k<clk.length;k+=2){const before=k>=2?clk[k-2]:ti,s=Math.max(0,before+tn-clk[k]);sp[k]=s;n++;sum+=s;if(k<20)open+=s;if(clk[k]<low)lowN++;}
+  if(!n)return null;const fm=found.filter(f=>sp[f.k]!=null);
+  return {avg:Math.round(sum/n*10)/10,n,low:lowN,open:sum?Math.round(open/sum*100)/100:0,ms:fm.length,msp:fm.length?Math.round(fm.reduce((a,f)=>a+sp[f.k],0)/fm.length*10)/10:0,
+    tt:fm.filter(f=>clk[f.k]<low).length,fast:fm.filter(f=>sp[f.k]<5&&clk[f.k]>=low).length,sp};}
+// Everything the analysis keeps about one game, from the evaluation (your side's view) of each position and the
+// engine's best move in it. A mistake costs at least 1.5 pawns, unless the game was already lost or still clearly won.
+function gameFindings(G,ms,ev,best){const c=new Chess(),c0=G.c,fens=[],found=[],cats={},mos={};let blun=0,ob=0,max=-3000;
+  for(let k=0;k<ms.length;k++){fens[k]=c.fen();const pm=ms[k];
+    if(k%2===c0){max=Math.max(max,ev[k]);const loss=ev[k]-ev[k+1],bm=best[k];
+      if(bm&&loss>=150&&ev[k]>-400&&!(ev[k]>700&&ev[k+1]>400)&&c.uci(bm)!==c.uci(pm)){const cat=mistakeCat(c,pm,bm,best[k+1],ev[k],ev[k+1],k),M=mistakeMotif(c,pm,bm,best[k+1],cat),key=M.mo?M.dir+':'+M.mo:cat;
+        cats[cat]=(cats[cat]||0)+1;mos[key]=(mos[key]||0)+1;if(loss>=300){blun++;if(cat==='hanging'||cat==='mateAllowed')ob++;}
+        found.push({k,loss,cat,mo:M.mo,key,san:c.san(pm),bsan:c.san(bm),bm});}}
+    c.make(pm);}
+  const clk=G.fc?G.fc.split(' ').map(Number):null,tm=timeStats(c0,clk,G.ti||0,G.tn||0,found);
+  found.sort((a,b)=>b.loss-a.loss);const puzzles=[];
+  for(const f of found){if(puzzles.length>=3)break;if(!f.k)continue;puzzles.push({id:'me:'+G.id+':'+f.k,f:fens[f.k-1],m:c.uci(ms[f.k-1])+' '+c.uci(f.bm),th:f.cat,mo:f.mo,s:f.san,b:f.bsan,mv:Math.floor(f.k/2)+1,l:Math.round(f.loss),ev:Math.round(ev[f.k])});}
+  const top=found.slice(0,3).map(f=>{const x={mv:Math.floor(f.k/2)+1,s:f.san,b:f.bsan,l:Math.round(f.loss),cat:f.cat,key:f.key};if(tm&&tm.sp[f.k]!=null){x.t=Math.round(tm.sp[f.k]);x.r=Math.round(clk[f.k]);}return x;});
+  if(tm)delete tm.sp;
+  return {mist:found.length,blun,ob,cats,mos,max,top,puzzles,tm};}
+// ---- end of game analysis core ----
+
+async function fetchGames(site,user){user=String(user||'').trim();if(!/^[A-Za-z0-9_-]{2,30}$/.test(user))throw new Error('That doesn’t look like a username. Usernames use letters, numbers, - and _.');
+  const name=SITE[site];try{
+    if(site==='lichess'){const r=await fetch(`https://lichess.org/api/games/user/${encodeURIComponent(user)}?max=${IMPORT_N*2}&moves=true&clocks=true&evals=false&opening=false`,{headers:{Accept:'application/x-ndjson'}});
+      if(r.status===404)throw new Error(`Lichess has no player called “${user}”.`);if(r.status===429)throw new Error('Lichess asked us to slow down. Try again in a minute.');if(!r.ok)throw new Error(`Lichess didn’t answer just now (error ${r.status}). Try again, or paste PGN instead.`);
+      return (await r.text()).split('\n').filter(Boolean).map(l=>{try{return fromLichess(JSON.parse(l),user);}catch(e){return null;}}).filter(Boolean);}
+    const r=await fetch(`https://api.chess.com/pub/player/${encodeURIComponent(user.toLowerCase())}/games/archives`);
+    if(r.status===404)throw new Error(`Chess.com has no player called “${user}”.`);if(!r.ok)throw new Error(`Chess.com didn’t answer just now (error ${r.status}). Try again, or paste PGN instead.`);
+    const months=((await r.json()).archives||[]).slice(-3).reverse(),out=[];
+    for(const u of months){const g=await fetch(u);if(!g.ok)break;out.push(...((await g.json()).games||[]).map(x=>fromChesscom(x,user)).filter(Boolean));if(out.length>=IMPORT_N*2)break;}
+    return out;}
+  catch(e){if(e instanceof TypeError)throw new Error(`Couldn’t reach ${name} from this browser. Check your connection, or paste PGN instead.`);throw e;}}
 // ---- adding games ----
 function trimIg(){for(const g of igList().slice(IG_MAX))delete PR.ig[g.id];}
 function trimMine(){const L=Object.entries(PR.mine).sort((a,b)=>(b[1].t||0)-(a[1].t||0));for(const [id] of L.slice(MINE_MAX)){delete PR.mine[id];delete PR.review[id];}}
 // Imports from the linked account (PR.imp). Returns how many new games were added.
 async function importNow(){const I=PR.imp;if(!I||!I.user)throw new Error('Link your Chess.com or Lichess username first.');const L=await fetchGames(I.site,I.user);if(PR.imp&&PR.imp.user===I.user){PR.imp.last=PR.imp.at=Date.now();}return addGames(L);}
 function addGames(list){const now=Date.now();list=list.filter(g=>g&&!PR.ig[g.id]).sort((a,b)=>b.t-a.t).slice(0,IMPORT_N);
-  for(const g of list){const op=opCheck(g.sans,g.c);const rec={id:g.id,site:g.site,url:g.url,t:g.t,c:g.c,res:g.res,tc:g.tc,r:g.r,or:g.or,opp:g.opp,n:g.sans.length,an:0,fm:g.sans.slice(0,AN_PLIES).join(' '),op};
+  for(const g of list){const op=opCheck(g.sans,g.c);const rec={id:g.id,site:g.site,url:g.url,t:g.t,c:g.c,res:g.res,tc:g.tc,r:g.r,or:g.or,opp:g.opp,n:g.sans.length,an:0,fm:g.sans.slice(0,AN_PLIES).join(' '),op,ti:g.ti||0,tn:g.tn||0,to:g.to||0};
+    if(g.clk)rec.fc=g.clk.slice(0,AN_PLIES).map(v=>Math.round(v*10)/10).join(' ');
     // Leaving a line you have learned sends it back for drilling, with the same mastery drop as a failed drill.
     if(op.by==='me'&&op.line){const L=PR.lines[op.line];if(L&&L.learned&&!L.eco){L.due=now;L.perfect=Math.max(0,(L.perfect||0)-1);L.t=now;rec.dm=1;}}
     PR.ig[g.id]=rec;}
@@ -1474,33 +1542,32 @@ function anEnqueue(){for(const g of igList())if(!g.an&&g.fm&&!AN.queue.includes(
 async function analyseQueue(){anEnqueue();if(AN.busy||!AN.queue.length){anTell();return;}AN.busy=true;AN.done=0;anTell();
   try{while(AN.queue.length){const id=AN.queue.shift();const G=PR.ig[id];if(G&&!G.an&&G.fm){if(!(await analyseGame(G))){AN.failed=true;break;}}AN.done++;anTell();}}
   finally{AN.busy=false;AN.queue=[];AN.total=0;AN.cur=null;anTell();}}
-function mistakeCat(c,pm,bm,reply,e0,e1,k){if(e1<=-2500)return 'mateAllowed';if(e0>=2500)return 'mateMissed';
-  c.make(pm);let hang=false;if(reply&&reply.cap){try{hang=seeNet(c,reply)>=150;}catch(e){}}c.undo();if(hang)return 'hanging';
-  c.make(bm);const chk=c.inCheck();c.undo();if(bm.cap||chk)return 'tactic';
-  let mat=0;for(let s=0;s<128;s++){if(s&0x88){s+=7;continue;}const t=c.b[s]&7;if(t>=2&&t<=5)mat+=[0,0,3,3,5,9][t];}if(mat<=26)return 'endgame';
-  return k<20?'opening':'plan';}
-async function analyseGame(G0){AN.failed=false;AN.cur=G0.id;const sans=G0.fm.split(' '),c0=G0.c;const g=new Chess(),ms=[];for(const s of sans){const m=g.findSan(s);if(!m)break;ms.push(m);g.make(m);}
-  const n=ms.length,w=new Chess(),ev=[],best=[];
-  for(let k=0;k<=n;k++){if(k)w.make(ms[k-1]);const st=w.status();let s=0;
+async function analyseGame(G0){AN.failed=false;AN.cur=G0.id;const g=new Chess(),ms=[];for(const s of G0.fm.split(' ')){const m=g.findSan(s);if(!m)break;ms.push(m);g.make(m);}
+  const w=new Chess(),ev=[],best=[];
+  for(let k=0;k<=ms.length;k++){if(k)w.make(ms[k-1]);const st=w.status();let s=0;
     if(st==='checkmate')s=-3000;else if(!st){const r=await think(w,AN_MS);if(!r){AN.cur=null;return false;}s=clampScore(r.score);best[k]=r.move;}
-    ev[k]=w.turn===c0?s:-s;}
-  // A mistake: a move of yours that cost at least 1.5 pawns, unless the game was already lost or is still clearly won.
-  const c=new Chess(),fens=[],found=[],cats={};let blun=0,ob=0,max=-3000;
-  for(let k=0;k<n;k++){fens[k]=c.fen();const pm=ms[k];
-    if(k%2===c0){max=Math.max(max,ev[k]);const loss=ev[k]-ev[k+1],bm=best[k];
-      if(bm&&loss>=150&&ev[k]>-400&&!(ev[k]>700&&ev[k+1]>400)&&c.uci(bm)!==c.uci(pm)){const cat=mistakeCat(c,pm,bm,best[k+1],ev[k],ev[k+1],k);cats[cat]=(cats[cat]||0)+1;
-        if(loss>=300){blun++;if(cat==='hanging'||cat==='mateAllowed')ob++;}found.push({k,loss,cat,san:c.san(pm),bsan:c.san(bm),bm});}}
-    c.make(pm);}
-  found.sort((a,b)=>b.loss-a.loss);let made=0;
-  for(const f of found){if(made>=3)break;if(!f.k)continue;const pid='me:'+G0.id+':'+f.k;
-    PR.mine[pid]={f:fens[f.k-1],m:c.uci(ms[f.k-1])+' '+c.uci(f.bm),th:f.cat,g:G0.id,s:f.san,b:f.bsan,mv:Math.floor(f.k/2)+1,l:Math.round(f.loss),ev:Math.round(ev[f.k]),t:G0.t,opp:G0.opp,site:G0.site};
-    if(!PR.review[pid]&&!PR.puz[pid])PR.review[pid]={box:0,due:Date.now()};made++;}
-  const G=PR.ig[G0.id];if(G){Object.assign(G,{an:1,mist:found.length,blun,ob,cats,max,top:found.slice(0,3).map(f=>({mv:Math.floor(f.k/2)+1,s:f.san,b:f.bsan,l:Math.round(f.loss),cat:f.cat}))});delete G.fm;}
+    ev[k]=w.turn===G0.c?s:-s;}
+  const F=gameFindings(G0,ms,ev,best);
+  for(const p of F.puzzles){const {id,...x}=p;PR.mine[id]=Object.assign(x,{g:G0.id,t:G0.t,opp:G0.opp,site:G0.site});if(!PR.review[id]&&!PR.puz[id])PR.review[id]={box:0,due:Date.now()};}
+  const G=PR.ig[G0.id];if(G){Object.assign(G,{an:1,mist:F.mist,blun:F.blun,ob:F.ob,cats:F.cats,mos:F.mos,max:F.max,top:F.top});if(F.tm)G.tm=F.tm;delete G.fm;delete G.fc;}
   trimMine();save();registerMine();AN.cur=null;return true;}
 // ---- what your games say ----
+// A leak is a motif you missed or allowed ("missed:fork", "allowed:backRankMate") or, without a motif, a mistake kind.
+function leakInfo(key){if(MCAT[key]){const C=MCAT[key];return {name:C[0],desc:C[1],act:[C[2],C[3]]};}
+  const [dir,mo]=String(key).split(':'),T=THEMES[mo];if(!T)return {name:key,desc:'',act:null};
+  return {name:mo==='hangingPiece'?'Left material hanging':(dir==='missed'?'Missed ':'Allowed ')+T[0].toLowerCase(),desc:T[1].split('. ')[0].replace(/\.$/,'')+'.',act:SETS[mo]?['Practise: '+T[0].toLowerCase(),()=>puzzleScreen({kind:'set',set:mo})]:null};}
 function diagnosis(){const an=igList().filter(g=>g.an),recent=an.slice(0,10),prev=an.slice(10,20),cats={};
-  for(const g of recent)for(const [k,v] of Object.entries(g.cats||{}))cats[k]=(cats[k]||0)+v;
+  for(const g of recent)for(const [k,v] of Object.entries(g.mos||g.cats||{}))cats[k]=(cats[k]||0)+v;
   const order=Object.entries(cats).sort((a,b)=>b[1]-a[1]);return {n:recent.length,cats:order,mist:order.reduce((a,x)=>a+x[1],0),bpg:avgOf(recent,'blun'),bpgPrev:prev.length>=5?avgOf(prev,'blun'):null};}
+function timeSummary(){const L=igList().filter(g=>g.an&&g.tm).slice(0,10);if(!L.length)return null;const T=L.map(g=>g.tm);
+  const S={n:L.length,ms:sumOf(T,'ms'),tt:sumOf(T,'tt'),fast:sumOf(T,'fast'),avg:avgOf(T,'avg'),open:avgOf(T,'open'),to:L.filter(g=>g.to).length};S.msp=S.ms?T.reduce((a,t)=>a+t.msp*t.ms,0)/S.ms:null;
+  const drill=['Drill your repertoire',()=>go(openingsLib)];
+  S.tip=S.ms>=3&&S.tt/S.ms>=.4?{h:'Time trouble is costing you',t:`${S.tt} of your ${S.ms} mistakes came with less than a tenth of your clock left. Play the opening from memory to bank time for the critical moments.`,act:drill}
+    :S.ms>=3&&S.fast/S.ms>=.4?{h:'Slow down on the moves that matter',t:`${S.fast} of your ${S.ms} mistakes were played in under 5 seconds with time to spare. When the position is sharp, run the blunder check before you move.`,act:['Lesson: the thinking routine',()=>lessonScreen(LESSONS['mg-think'])]}
+    :S.open>=.35?{h:'The opening eats your clock',t:`You spend ${Math.round(S.open*100)}% of your time on the first 10 moves. Knowing your lines well lets you play them quickly.`,act:drill}
+    :S.to>=2?{h:'Games lost on time',t:`You lost ${S.to} of your last ${S.n} games on time. Keep a reserve: aim to have about a third of your clock left at move 25.`,act:null}
+    :{h:'Healthy time use',t:'You keep enough time for the critical moments, and few of your mistakes come from rushing or time trouble.',act:null};
+  return S;}
 function repSummary(){const L=igList().filter(g=>g.op&&g.op.line&&(g.op.by==='me'||g.op.by==='end')),depth=x=>x.length?x.reduce((a,g)=>a+Math.ceil(g.op.k/2),0)/x.length:null;const gaps={};
   for(const g of igList())if(g.op&&g.op.by==='opp'&&g.op.eco>=0){const k=g.op.eco+'|'+g.c;(gaps[k]=gaps[k]||{eco:g.op.eco,c:g.c,n:0}).n++;}
   return {depth:depth(L.slice(0,10)),prev:L.length>=15?depth(L.slice(10,20)):null,mine:igList().filter(g=>g.op&&g.op.by==='me'&&g.op.line).slice(0,5),gaps:Object.values(gaps).sort((a,b)=>b.n-a.n).slice(0,4)};}
@@ -1511,7 +1578,7 @@ function opText(g){const o=g.op;if(!o)return '';const L=o.line&&LINES[o.line],mv
   return o.k?`Your opponent left your book at move ${mv} with ${mv}${dots}${o.got}`:`Your opponent opened ${o.got}, which your repertoire doesn’t cover yet`;}
 // ---- screen ----
 function gamesScreen(focus){clearMain();registerMine();const nav=NAV;route('games');CUR='progress';setNav('progress');
-  const m=screen('Your games','Bring in the games you play on Chess.com or Lichess. Stockfish checks each one in your browser: your costliest mistakes come back as puzzles in your review queue, and every opening is compared with your repertoire.',()=>go('progress'));
+  const m=screen('Your games','Bring in the games you play on Chess.com or Lichess. Stockfish checks each one in your browser: your costliest mistakes come back as puzzles in your review queue, every mistake is named by its motif, and every opening is compared with your repertoire.',()=>go('progress'));
   const top=h('div'),live=h('div');m.append(top,live);const msg=h('div',{'aria-live':'polite'});
   async function run(fn){msg.innerHTML='';msg.append(h('div',{class:'coach info'},h('b',{class:'v'},'Importing'),'Fetching your games…'));
     try{const n=await fn();if(nav!==NAV)return;msg.innerHTML='';msg.append(h('div',{class:'coach '+(n?'good':'info')},h('b',{class:'v'},n?`Added ${n} game${n>1?'s':''}`:'Nothing new'),n?'Stockfish is analysing them now. You can keep training while it works; leave this tab open.':'No new games since your last import.'));drawTop();}
@@ -1533,10 +1600,14 @@ function gamesScreen(focus){clearMain();registerMine();const nav=NAV;route('game
     if(!all.length){live.append(h('p',{class:'muted',style:'margin-top:16px'},'No games yet. Import your recent games above, or paste a PGN.'));return;}
     if(an.length){const Dg=diagnosis(),trend=Dg.bpgPrev!=null?` (the 10 before: ${Dg.bpgPrev.toFixed(1)})`:'';const mine=(SETS.mine||[]).length,due=dueReviews().filter(id=>id.startsWith('me:')).length;
       const box=h('div',{class:'tile'},h('p',{style:'margin:0 0 10px'},h('b',null,Dg.bpg.toFixed(1)),` blunders per game in your last ${Dg.n} game${Dg.n>1?'s':''}${trend}.`));
-      if(Dg.cats.length){const [k,n]=Dg.cats[0],C=MCAT[k];box.append(h('div',{class:'callout'},h('b',null,'Biggest leak: '+C[0].toLowerCase()),h('p',{class:'muted',style:'margin:4px 0 8px'},`${n} of your ${Dg.mist} mistakes. ${C[1]}`),h('button',{class:'btn small primary',onclick:C[3]},C[2])));
-        box.append(h('div',{class:'cats'},Dg.cats.map(([k2,n2])=>h('div',{class:'cat'},h('span',null,MCAT[k2][0]),meter(n2/Dg.cats[0][1]),h('b',null,n2)))));}
+      if(Dg.cats.length){const [k,n]=Dg.cats[0],C=leakInfo(k);box.append(h('div',{class:'callout'},h('b',null,'Biggest leak: '+C.name.toLowerCase()),h('p',{class:'muted',style:'margin:4px 0 8px'},`${n} of your ${Dg.mist} mistakes. ${C.desc}`),C.act?h('button',{class:'btn small primary',onclick:C.act[1]},C.act[0]):null));
+        box.append(h('div',{class:'cats'},Dg.cats.slice(0,6).map(([k2,n2])=>{const I2=leakInfo(k2);return h('div',{class:'cat'},I2.act?h('button',{class:'linkish',onclick:I2.act[1],title:I2.act[0]},I2.name):h('span',null,I2.name),meter(n2/Dg.cats[0][1]),h('b',null,n2));})));}
       if(mine)box.append(h('div',{class:'row',style:'margin-top:12px'},h('span',{class:'muted'},`${mine} position${mine>1?'s':''} from your games in your review queue${due?`, ${due} due now`:''}.`),h('button',{class:'btn small',onclick:()=>puzzleScreen({kind:'set',set:'mine',title:'Your mistakes',back:()=>gamesScreen()})},'Practise your mistakes')));
-      live.append(h('h2',null,'What your games say'),box);}
+      live.append(h('h2',null,'What your games say'),box);
+      const TS=timeSummary();if(TS){const row=(a,b)=>h('div',{class:'split trow'},h('span',null,a),h('b',null,b));
+        live.append(h('h2',null,'How you use your clock'),h('div',{class:'tile'},h('div',{class:'callout'},h('b',null,TS.tip.h),h('p',{class:'muted',style:'margin:4px 0 '+(TS.tip.act?'8px':'0')},TS.tip.t),TS.tip.act?h('button',{class:'btn small primary',onclick:TS.tip.act[1]},TS.tip.act[0]):null),
+          row('Average time per move',`${Math.round(TS.avg)} s`),TS.msp!=null?row('On the moves that went wrong',`${Math.round(TS.msp)} s`):null,row('Mistakes in time trouble',`${TS.tt} of ${TS.ms}`),row('Mistakes made in under 5 seconds',`${TS.fast} of ${TS.ms}`),row('Clock spent on the first 10 moves',`${Math.round(TS.open*100)}%`),row('Games lost on time',`${TS.to} of ${TS.n}`),
+          h('p',{class:'muted',style:'font-size:.84rem;margin:8px 0 0'},`From the clock data in your last ${TS.n} game${TS.n>1?'s':''} with a clock.`)));}}
     const R=repSummary(),known=D.openings.some(l=>PR.lines[l.id]&&PR.lines[l.id].learned),rep=h('div',{class:'tile',id:'rep'});
     rep.append(h('p',{style:'margin:0 0 8px'},R.depth!=null?[`In your last games you stay in your repertoire until about `,h('b',null,'move '+Math.round(R.depth)),R.prev!=null?` (before that: move ${Math.round(R.prev)})`:'','.']:'None of your recent games followed your repertoire lines yet.'));
     if(!known)rep.append(h('p',{class:'muted',style:'font-size:.9rem'},'Learn a few lines in Openings and every game you import is checked against them.'));
@@ -1544,15 +1615,15 @@ function gamesScreen(focus){clearMain();registerMine();const nav=NAV;route('game
     for(const x of R.gaps){const r=ECO_ROWS[x.eco],sd=x.c?'b':'w';rep.append(h('div',{class:'split gline'},h('span',null,`Opponents played ${r[1]} (${r[0]}) against you ${x.n>1?x.n+' times':'once'}. It’s not in your repertoire.`),h('button',{class:'btn small',onclick:()=>openingScreen(ecoLine(x.eco,sd),ecoLearned(x.eco,sd)?'drill':'learn',null,()=>gamesScreen('rep'))},'Learn it as '+(x.c?'Black':'White'))));}
     live.append(h('h2',null,'Your openings'),rep);
     live.append(h('h2',null,'Games'),h('div',{class:'glist'},all.map(g=>{const res={win:['Win','good'],loss:['Loss','bad'],draw:['Draw','']}[g.res]||['–',''];
-      return h('div',{class:'tile game'},h('div',{class:'split'},h('div',null,h('span',{class:'tag '+res[1]},res[0]),' ',h('b',null,'vs '+g.opp),g.or?h('span',{class:'muted'},` (${g.or})`):null,h('div',{class:'muted',style:'font-size:.85rem'},[g.c?'Black':'White',g.tc,shortDate(g.t),SITE[g.site]].filter(Boolean).join(' · '))),
+      return h('div',{class:'tile game'},h('div',{class:'split'},h('div',null,h('span',{class:'tag '+res[1]},res[0]),' ',h('b',null,'vs '+g.opp),g.or?h('span',{class:'muted'},` (${g.or})`):null,h('div',{class:'muted',style:'font-size:.85rem'},[g.c?'Black':'White',g.tc,shortDate(g.t),SITE[g.site],g.to?'lost on time':''].filter(Boolean).join(' · '))),
           g.url?h('a',{href:g.url,target:'_blank',rel:'noopener',class:'muted',style:'font-size:.85rem'},'Open game ↗'):null),
         g.op?h('div',{class:'gl-op'},opText(g),g.dm?h('span',{class:'tag brass',style:'margin-left:6px'},'Back in your drills'):null):null,
-        g.an?(g.top&&g.top.length?h('ul',{class:'gl-mist'},g.top.map(x=>h('li',null,`Move ${x.mv}: you played ${x.s}; ${x.b} was stronger (−${(x.l/100).toFixed(1)}). `,h('span',{class:'muted'},MCAT[x.cat][0])))):h('div',{class:'muted gl-op'},'No costly mistakes. Clean game.')):h('div',{class:'muted gl-op'},AN.cur===g.id?'Analysing…':'Waiting for analysis'));})));
+        g.an?(g.top&&g.top.length?h('ul',{class:'gl-mist'},g.top.map(x=>h('li',null,`Move ${x.mv}: you played ${x.s}; ${x.b} was stronger (−${(x.l/100).toFixed(1)}). `,h('span',{class:'muted'},leakInfo(x.key||x.cat).name+(x.t!=null?` · ${x.t} s on the move, ${fmtClock(x.r)} left`:''))))):h('div',{class:'muted gl-op'},'No costly mistakes. Clean game.')):h('div',{class:'muted gl-op'},AN.cur===g.id?'Analysing…':'Waiting for analysis'));})));
     if(focus==='rep'){focus=null;requestAnimationFrame(()=>{const e=document.getElementById('rep');if(e)e.scrollIntoView({block:'start'});});}}
   drawTop();AN.subs.add(drawLive);drawLive();sfWarm();analyseQueue();}
 function gamesTile(){const all=igList(),Dg=diagnosis();
   if(!all.length)return h('div',{class:'tile',style:'margin-top:12px'},h('h3',null,'Train on your own games'),h('p',null,'Import your Chess.com or Lichess games. Your costliest mistakes come back as puzzles, and each opening is checked against your repertoire.'),h('button',{class:'btn small primary',style:'align-self:flex-start',onclick:()=>gamesScreen()},'Import your games'));
-  const leak=Dg.cats.length?MCAT[Dg.cats[0][0]][0].toLowerCase():'';
+  const leak=Dg.cats.length?leakInfo(Dg.cats[0][0]).name.toLowerCase():'';
   return h('div',{class:'tile',style:'margin-top:12px'},h('h3',null,'Your games'),h('p',null,Dg.n?`Last ${Dg.n} games: ${Dg.bpg.toFixed(1)} blunders per game.${leak?' Biggest leak: '+leak+'.':''}`:`${all.length} game${all.length>1?'s':''} imported. Open them to finish the analysis.`),h('button',{class:'btn small',style:'align-self:flex-start',onclick:()=>gamesScreen()},'Open your games'));}
 
 // ---- checkpoints and skill profile ----
@@ -1650,9 +1721,9 @@ function progressScreen(){const m=screen('Progress',null);m.append(h('p',{class:
 document.querySelectorAll('nav.rail button[data-s]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.s)));
 
 // ===== Persistence: versioning, migration, merge =====
-const APP_VERSION='3.4';const SCHEMA=4;
+const APP_VERSION='3.5';const SCHEMA=4;
 
-const WHATS_NEW=['Your games: link your Chess.com or Lichess username, or paste PGN. Stockfish checks every game in your browser and tells you your biggest leak','Your costliest mistakes come back as puzzles in your review queue, so the positions you got wrong in real games are the ones you practise','Every game is compared with your repertoire. Leave a line you have learned and it comes back for drilling; meet a sideline you don’t cover and chessroads suggests one','Weekly checkpoints are now measured from your drills, lines, puzzles and games. Miss one and it stays on Today until you meet it','A skill profile on the Progress screen shows tactics, openings, endgames and real-game blunders, with the trend for each']
+const WHATS_NEW=['Every mistake in your games is now named by its motif: a fork, pin, skewer, discovered attack or back-rank mate you missed or allowed. Your biggest leak links straight to that puzzle theme','How you use your clock: time per move, mistakes made in time trouble or in a hurry, and one tip to fix the biggest problem, from the clock data in your games','Your games, personal puzzles, measured checkpoints and the skill profile now work in the iPhone and iPad app too']
 // Encyclopedia progress used to be keyed by ECO code + name (not unique, and shared by both colours). Map old keys to the new per-line, per-colour keys.
 let ECO_OLD=null;function ecoOldIndex(){if(!ECO_OLD){ECO_OLD={};ECO_ROWS.forEach((r,i)=>{const k='eco|'+r[0]+'|'+r[1];(ECO_OLD[k]=ECO_OLD[k]||[]).push(i);});}return ECO_OLD;}
 function migrate(S){S=Object.assign(blank(),S||{});

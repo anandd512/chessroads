@@ -35,7 +35,7 @@ export interface Progress {
   ig: Record<string, Record<string, unknown> & { an?: number }>
   /** Personal puzzles built from mistakes in imported games. */
   mine: Record<string, Record<string, unknown>>
-  /** Week index â†’ when its checkpoint was first passed. */
+  /** Week index → when its checkpoint was first passed. */
   cp: Record<string, number>
   resetAt: number
   doneTasks: Record<string, number>

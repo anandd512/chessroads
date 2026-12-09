@@ -1,20 +1,21 @@
 // Game day: play one rapid game with full attention on chess.com or Lichess, then review it.
 import React from 'react'
 import { Linking, ScrollView, View } from 'react-native'
-import { Stack, useLocalSearchParams } from 'expo-router'
+import { Stack, router, useLocalSearchParams } from 'expo-router'
 import { T, Button, Card, ActionBar, Muted } from '@/ui/kit'
 import { font, space, useTheme } from '@/ui/theme'
 import { bump } from '@/lib/training'
 import { backToToday } from '@/lib/nav'
 import { toast } from '@/lib/dialogs'
+import { useProgress } from '@/lib/store'
 
 export default function Game() {
-  const c = useTheme(); const { task, tc = '10+5' } = useLocalSearchParams<{ task?: string; tc?: string }>()
+  const c = useTheme(); const S = useProgress(); const { task, tc = '10+5' } = useLocalSearchParams<{ task?: string; tc?: string }>()
   const steps = [
     ['Play', `One ${tc} rapid game, with full attention.`],
     ['Every move', 'What did your opponent’s move change? Checks, captures, threats for both sides. Blunder-check before you move.'],
     ['Review without the engine', '10 minutes: where did the evaluation change? Where did you leave your opening prep?'],
-    ['Then check with the engine', 'If you left your repertoire early, drill that line in your next study slot.'],
+    ['Then import it', 'chessroads checks it with Stockfish, adds your mistakes to your review queue and compares your opening with your repertoire. Importing a game played today completes this task.'],
   ]
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -35,7 +36,8 @@ export default function Game() {
         </View>
       </ScrollView>
       <ActionBar>
-        <Button kind="brass" title="Mark game played and reviewed" onPress={() => { bump(task); toast('Nice. Game day done.'); backToToday() }} style={{ flex: 1 }} />
+        <Button title="Mark as done" onPress={() => { bump(task); toast('Nice. Game day done.'); backToToday() }} style={{ flex: 1 }} />
+        <Button kind="brass" title={S.imp?.user ? 'Import and review it' : 'Link your games'} onPress={() => router.push('/games')} style={{ flex: 1.4 }} />
       </ActionBar>
     </View>
   )

@@ -7,11 +7,13 @@ import { font, space, useTheme } from '@/ui/theme'
 import { useProgress } from '@/lib/store'
 import { THEMES, THEME_GROUPS, SETS, PUZZLE_TOTAL } from '@/lib/content'
 import { dueReviews, ratingText } from '@/lib/training'
+import { registerMine, minePuzzleCount, mineDueCount, SITE } from '@/lib/games'
 
 export default function Tactics() {
   const c = useTheme(); const S = useProgress()
   const [open, setOpen] = useState<Record<string, boolean>>({ 'Core motifs': true })
-  const due = dueReviews().length
+  registerMine()
+  const due = dueReviews().length, mine = minePuzzleCount()
   return (
     <Page title="Tactics">
       <Muted style={{ marginTop: -space.sm, marginBottom: space.lg }}>{`About ${Math.floor(PUZZLE_TOTAL / 50) * 50} real puzzles from the Lichess open database, easy to hard within each set. Wrong moves are explained: the coach shows the reply that refutes them.`}</Muted>
@@ -29,6 +31,14 @@ export default function Tactics() {
           <Muted style={{ fontSize: 13 }}>Due now. Back after 12 h, then 3, 7, 21 days</Muted>
         </Card>
       </View>
+      <Card style={{ marginTop: space.sm }} onPress={() => (mine ? router.push({ pathname: '/puzzles', params: { kind: 'set', set: 'mine', title: 'Your mistakes' } }) : router.push('/games'))} accessibilityLabel={mine ? `Your mistakes. ${mine} positions` : 'Train on your own games'}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <T v="headline">{mine ? 'Your mistakes' : 'Train on your own games'}</T>
+          <Tag label={mine ? `${mine} positions${mineDueCount() ? ` · ${mineDueCount()} due` : ''}` : S.imp?.user ? SITE[S.imp.site] : 'Chess.com · Lichess'} tone={mine ? 'brass' : 'neutral'} />
+        </View>
+        <Muted style={{ fontSize: 13 }}>{mine ? 'Positions from your own games where a stronger move was there.' : 'Import your games: your costliest mistakes come back as puzzles, named by their motif.'}</Muted>
+        {mine ? <T v="footnote" color={c.brassInk} onPress={() => router.push('/games')}>Your games ›</T> : null}
+      </Card>
       {THEME_GROUPS.map(([gname, keys]) => {
         const isOpen = !!open[gname]
         const tried = keys.reduce((a, k) => a + (SETS[k] || []).filter((p) => S.puz[p[0]]).length, 0)

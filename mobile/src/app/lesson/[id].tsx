@@ -50,7 +50,7 @@ export default function LessonScreen() {
     const was = rec.complete
     if (!finish()) { setNote({ tone: 'info', v: 'Almost there', t: `Finish part${missing.length > 1 ? 's' : ''} ${missing.map((i) => i + 1).join(', ')} to complete the lesson – tap the numbers above.` }); return }
     if (!was) haptic.good()
-    if (lessonTaskOpen(L.id)) { setNote({ tone: 'info', v: 'Replay one exercise', t: 'You finished this lesson before. To count it for todayâ€™s session, replay any drill, quiz or demo above, then press Complete lesson.' }); return }
+    if (lessonTaskOpen(L.id)) { setNote({ tone: 'info', v: 'Replay one exercise', t: 'You finished this lesson before. To count it for today’s session, replay any drill, quiz or demo above, then press Complete lesson.' }); return }
     setNote({ tone: 'good', v: 'Lesson complete', t: 'Come back to the drills any time – they are worth repeating.' })
   }
 

@@ -37,11 +37,11 @@ const W = web.W
 // ---- the app's code, compiled to a temp folder ----
 const out = mkdtempSync(join(tmpdir(), 'chessroads-parity-'))
 try {
-  execFileSync(process.execPath, [join(app, 'node_modules', 'typescript', 'bin', 'tsc'), 'src/lib/chess.ts', 'src/lib/progress.ts', '--outDir', out, '--rootDir', 'src',
+  execFileSync(process.execPath, [join(app, 'node_modules', 'typescript', 'bin', 'tsc'), 'src/lib/chess.ts', 'src/lib/progress.ts', 'src/lib/gamecore.ts', '--outDir', out, '--rootDir', 'src',
     '--module', 'commonjs', '--target', 'es2022', '--resolveJsonModule', '--esModuleInterop', '--skipLibCheck', '--strict', 'false', '--ignoreConfig', '--types', 'node', '--moduleResolution', 'node10', '--ignoreDeprecations', '6.0'], { cwd: app, stdio: 'inherit' })
   writeFileSync(join(out, 'package.json'), '{"type":"commonjs"}')
   const require = createRequire(join(out, 'x.js'))
-  const A = { ...require('./lib/chess.js'), ...require('./lib/progress.js') }
+  const A = { ...require('./lib/chess.js'), ...require('./lib/progress.js'), ...require('./lib/gamecore.js') }
 
   // 1. chess rules
   let rng = 42; const rand = (n) => { rng = (rng * 1103515245 + 12345) & 0x7fffffff; return rng % n }
@@ -90,4 +90,51 @@ try {
     deepStrictEqual(JSON.parse(JSON.stringify(A.migrate(x))), JSON.parse(JSON.stringify(W.migrate(x))), 'migrate differs')
   }
   console.log('✓ migrate() and mergeState() identical over 2,000 random documents')
+
+  // 4. "Your games" analysis core: the website's (run in a sandbox) and the app's (gamecore.ts) on the same inputs.
+  const gw = vm.createContext({ D })
+  vm.runInContext(coreSrc + `
+var PR={lines:{}};const ECO_ROWS=D.eco.rows;const STD_START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w';
+` + piece('function seeNet', 'function replyVerdict') + piece('// ---- game analysis core', '// ---- end of game analysis core') +
+  `;globalThis.G={Chess,PR,pgnClocks,parseTC,parsePgnGames,fromChesscom,fromLichess,opCheck,motifOf,gameFindings};`, gw)
+  const GW = gw.G
+  const J = (x) => JSON.parse(JSON.stringify(x ?? null))
+  // 4a. reading games and clocks
+  const pgn = '[Event "Club"]\n[Date "2026.12.05"]\n[White "Me"]\n[Black "Them"]\n[Result "0-1"]\n[TimeControl "600+5"]\n[Termination "Them won on time"]\n\n1. e4 {[%clk 0:10:02.1]} e5 {[%clk 0:10:03]} 2. Nf3 {[%clk 0:09:58]} (2. Bc4 Nf6) Nc6 {[%clk 0:09:59.5]} 3. Bb5 $1 {[%clk 0:09:40]} a6 {[%clk 0:09:50]} 4. Ba4 {[%clk 0:09:31]} Nf6 {[%clk 0:09:45]} 5. O-O {[%clk 0:09:20]} Be7 {[%clk 0:09:40]} 0-1\n\n[White "Other"]\n[Black "Me"]\n[Result "1/2-1/2"]\n\n1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 1/2-1/2'
+  for (const side of ['auto', 'w', 'b']) deepStrictEqual(J(A.parsePgnGames(pgn, side, 'me', now)), J(GW.parsePgnGames(pgn, side, 'me', now)), 'parsePgnGames differs: ' + side)
+  ok(A.parsePgnGames(pgn, 'auto', 'me', now)[0].clk.length === 10, 'clocks read from PGN')
+  deepStrictEqual(J(A.pgnClocks(pgn)), J(GW.pgnClocks(pgn)), 'pgnClocks differs')
+  for (const tc of ['600', '180+2', '1/86400', '', null]) deepStrictEqual(J(A.parseTC(tc)), J(GW.parseTC(tc)), 'parseTC differs')
+  const ccx = { url: 'https://www.chess.com/game/live/1', uuid: 'u1', pgn, time_control: '600+5', end_time: 1765000000, rules: 'chess', time_class: 'rapid', white: { username: 'Me', rating: 1500, result: 'timeout' }, black: { username: 'Them', rating: 1520, result: 'win' } }
+  deepStrictEqual(J(A.fromChesscom(ccx, 'me')), J(GW.fromChesscom(ccx, 'me')), 'fromChesscom differs')
+  const lix = { id: 'x1', variant: 'standard', speed: 'blitz', status: 'outoftime', createdAt: 1, lastMoveAt: 2, winner: 'white', players: { white: { user: { name: 'Them' }, rating: 1600 }, black: { user: { name: 'Me' }, rating: 1590 } }, moves: 'e4 c6 d4 d5 e5 Bf5 Nf3 e6 Be2 c5', clock: { initial: 180, increment: 2 }, clocks: [18000, 18000, 17900, 17950, 17500, 17800, 17400, 17000, 17300, 16900] }
+  deepStrictEqual(J(A.fromLichess(lix, 'me')), J(GW.fromLichess(lix, 'me')), 'fromLichess differs')
+  // 4b. random games: repertoire check, motifs of moves, and full findings from made-up evaluations and clocks
+  let motifs = 0, findings = 0, named = 0
+  const ecoSans = D.eco.rows.map((x) => x[2].split(' '))
+  for (let game = 0; game < 120; game++) {
+    const a = new A.Chess(); const sans = []
+    if (game % 2) { const L = D.openings[game % D.openings.length]; for (const [s] of L.moves.slice(0, 2 + rand(L.moves.length))) { const m = a.findSan(s); if (!m) break; sans.push(a.san(m)); a.make(m) } }
+    for (let ply = sans.length; ply < 70; ply++) {
+      const L = a.moves(); if (!L.length || a.status()) break
+      if (ply % 3 === 0) for (const m of L.slice(0, 8)) { const w = new GW.Chess(a.fen()), wm = w.findUci(a.uci(m)); const x = A.motifOf(a, m); deepStrictEqual(x, GW.motifOf(w, wm), `motifOf differs at ${a.fen()} ${a.uci(m)}`); motifs++; if (x) named++ }
+      const m = L[rand(L.length)]; sans.push(a.san(m)); a.make(m)
+    }
+    const c = game % 2 ? (D.openings[game % D.openings.length].side === 'b' ? 1 : 0) : rand(2)
+    const lines = {}; for (const L of D.openings) if (rand(3) === 0) lines[L.id] = { learned: true }
+    GW.PR.lines = lines
+    deepStrictEqual(J(A.opCheckWith(sans, c, D.openings, (id) => !!(lines[id] && lines[id].learned), () => ecoSans)), J(GW.opCheck(sans, c)), 'opCheck differs for ' + sans.join(' '))
+    const ga = new A.Chess(), gwc = new GW.Chess(), msA = [], msW = [], bestA = [], bestW = [], ev = [], clocks = []
+    let e = 0, clk = 600
+    for (let k = 0; k <= sans.length; k++) {
+      const LA = ga.moves(); if (LA.length) { const pick = LA[rand(LA.length)]; bestA[k] = pick; bestW[k] = gwc.findUci(ga.uci(pick)) }
+      e += rand(5) === 0 ? -(150 + rand(400)) : rand(60) - 20; ev[k] = Math.max(-3000, Math.min(3000, e))
+      if (k < sans.length) { msA.push(ga.findSan(sans[k])); ga.make(msA[k]); msW.push(gwc.findSan(sans[k])); gwc.make(msW[k]); clk = Math.max(1, clk - rand(25)); clocks.push(clk) }
+    }
+    const G = { id: 'g' + game, c, fc: clocks.join(' '), ti: 600, tn: 0 }
+    deepStrictEqual(J(A.gameFindings(G, msA, ev, bestA)), J(GW.gameFindings(G, msW, ev, bestW)), 'gameFindings differs for game ' + game)
+    findings++
+  }
+  ok(named > 20, 'motif detection finds motifs in random games')
+  console.log(`✓ games analysis identical: PGN and clocks, ${findings} repertoire checks and game findings, ${motifs} move motifs (${named} named)`)
 } finally { rmSync(out, { recursive: true, force: true }) }

@@ -1,7 +1,7 @@
 # The improvement loop: why chessroads learns from your games
 
-**Date:** 10 Dec 2026 · **Version:** APP_VERSION 3.4
-**What this covers:** three capabilities added in 3.4 (importing your games, the repertoire check, and measured checkpoints with a skill profile), why they were chosen, and how they work.
+**Date:** 10 Dec 2026 · **Version:** APP_VERSION 3.5 (on the website and in the iPhone and iPad app)
+**What this covers:** three capabilities added in 3.4 (importing your games, the repertoire check, and measured checkpoints with a skill profile), what 3.5 added to them (mistakes named by motif, time use from the clock, and the same screens in the app), why they were chosen, and how they work.
 **Background:** [CHESSCOM_ANALYSIS.md](CHESSCOM_ANALYSIS.md) (the analysis these came from) and [PRODUCT_REVIEW.md](PRODUCT_REVIEW.md).
 
 ---
@@ -34,6 +34,9 @@ Many good ideas failed the second test: coach marketplaces, live events, matchma
 - **Your costliest mistakes become puzzles.** Up to three per game, using the same format as the 4,000 Lichess puzzles. They go straight into your review queue, so the positions you got wrong in real games are the ones you practise. Each one says where it came from ("From your game vs …, here you played 8.Nbd2") and accepts any move Stockfish rates as nearly as strong as its own.
 - **A diagnosis, not just a list.** Each mistake gets a kind: material left hanging, a missed tactic, an allowed or missed mate, endgame technique, opening, or a positional mistake. The Your games screen names your biggest leak across your last ten games and links straight to the practice for it.
 - **The plan reacts.** Importing a game you played today completes the day's "play and review" task, which used to rely on you ticking a box.
+
+- **Mistakes named by motif (3.5).** Each mistake is checked for the pattern behind it: a fork, pin, skewer, discovered attack, back-rank or smothered mate, or mate in one, either one you missed (in Stockfish's move) or one you allowed (in your opponent's best reply). The diagnosis then reads "Missed forks" or "Allowed back-rank mate" and links to that exact puzzle theme, and personal puzzles carry the motif as their theme.
+- **How you use your clock (3.5).** Both sites include the clock after every move. chessroads works out the time you spend per move, how many mistakes came in time trouble (under a tenth of the base time left) or in under five seconds with time to spare, how much of your clock the first ten moves take, and games lost on time. It then gives one tip: bank time with your repertoire, slow down on sharp moves, or keep a reserve.
 
 **What success looks like.** The same kind of mistake shows up less often in later games, and you solve your personal puzzles on the first try more often.
 
@@ -91,16 +94,14 @@ play anywhere ──► import ──► Stockfish in your browser
 | Piece | Where |
 |---|---|
 | Linked account, game summaries, personal puzzles, passed checkpoints | `PR.imp`, `PR.ig`, `PR.mine`, `PR.cp` in the progress document. Merged across devices by `mergeState()` in `index.html` and `mobile/src/lib/progress.ts`, which must stay identical (`mobile/tests/parity.mjs` checks this, including the new fields). |
-| Import, PGN parsing, analysis, mistake kinds, repertoire check, Your games screen | `index.html`, section `// ---- your games …` (`fetchGames`, `parsePgnGames`, `analyseGame`, `mistakeCat`, `opCheck`, `gamesScreen`) |
+| Import, PGN and clock parsing, analysis, mistake kinds, motifs, time use, repertoire check, Your games screen | Website: `index.html`, section `// ---- your games …`; the pure part sits between `// ---- game analysis core` and `// ---- end of game analysis core` (`parsePgnGames`, `pgnClocks`, `opCheck`, `motifOf`, `mistakeCat`, `timeStats`, `gameFindings`). App: `mobile/src/lib/gamecore.ts` (the same core), `mobile/src/lib/games.ts` and `mobile/src/app/games.tsx` |
 | Personal puzzles in the puzzle screen | `registerMine()` adds them to `PUZ` and `SETS.mine`; `puzzleScreen` accepts equally strong moves for them |
 | Checkpoints and skill profile | `index.html`, section `// ---- checkpoints and skill profile` (`CP_CHECK`, one per PLAN week; `cpStatus`, `skillProfile`) |
 | Network access | The page's Content-Security-Policy allows `https://api.chess.com` and `https://lichess.org`; [privacy.html](privacy.html) explains what is fetched and saved |
 
-**Not yet in the iPhone and iPad app.** The app keeps and syncs all of this data, so nothing imported on the web is lost when you use the app. Its own Your games screen, skill profile and checkpoint display are the next step.
+**In the iPhone and iPad app (3.5).** The app has the same Your games screen, personal puzzles, measured checkpoints on Today and skill profile on Progress, and Stockfish runs on the device. Its analysis core (`mobile/src/lib/gamecore.ts`) is a line-for-line port of the website's; `mobile/tests/parity.mjs` runs both on the same games, evaluations and clocks, and checks they agree on parsing, the repertoire check, motifs, time use and every finding.
 
 ## What's next
 
-- The same screens in the iPhone and iPad app.
-- Mistake kinds that know the motif (fork, pin, back rank) and link to that exact theme.
-- Time-use insights from the clock data both sites include.
 - A beginner road, so this loop works below 1000 too.
+- Motifs for slower patterns (trapped pieces, overloaded defenders) and per-phase time advice.

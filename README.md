@@ -50,10 +50,12 @@ For everything outside the repertoire there's an **opening encyclopedia** of 3,8
 
 ### Your games: the loop back to the plan
 - **Import** recent games from Chess.com or Lichess by username (public game data, no password), or paste PGN from anywhere, including over-the-board games.
-- **Analysis in your browser:** Stockfish finds your mistakes and blunders, names the kind (material left hanging, a missed tactic, mates, endgame technique, opening, positional) and shows your biggest leak across your last ten games.
+- **Analysis on your device:** Stockfish finds your mistakes and blunders and names the motif behind each one (a missed or allowed fork, pin, skewer, discovered attack, back-rank mate…), then shows your biggest leak across your last ten games with a link to that exact puzzle theme.
+- **Clock use:** from the clock data in your games, the time you spend per move, mistakes made in time trouble or in a hurry, how much clock the opening takes, and games lost on time, with one tip to fix the biggest problem.
 - **Personal puzzles:** up to three positions per game go into your review queue, and any move Stockfish rates as nearly as strong as its own is accepted.
 - **Repertoire check:** each game shows where it left your repertoire, and who left it. A learned line you left comes back for drilling; a sideline you don't cover links to the matching encyclopedia line.
 - **Measured checkpoints and a skill profile:** every weekly checkpoint is checked against your drills, lines, puzzles and games, and a missed one stays on Today until you meet it. The Progress screen tracks tactics, openings, endgames and real-game blunders, each with its trend.
+- **On the website and in the iPhone and iPad app,** with the same analysis on both.
 
 ### Middlegame: plans for quiet positions
 Twelve lessons on the thinking routine that prevents blunders, piece activity, pawn structures, open files and outposts, good and bad bishops, attacking the king, defence, when to trade, practical play, and model games. They are taught through reading, demos, quizzes and find-the-move positions. The find-the-move answers are checked with Stockfish.
