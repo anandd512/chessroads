@@ -1,7 +1,6 @@
-// Board look and feel: colours, piece set, coordinates and move feedback. Stored in PR().set.board with the same keys
+// Board look and feel: colours, coordinates and move feedback. Stored in PR().set.board with the same keys
 // and defaults as the website (index.html: BOARD_THEMES, BOARD_DEF), so a choice made on one device shows on the other.
 import { PR, save, useProgress } from '@/lib/store'
-import { PIECE_SETS } from './pieces'
 
 export const BOARD_THEMES: Record<string, [name: string, light: string, dark: string]> = {
   green: ['Green', '#eceed4', '#7a9a5b'], walnut: ['Walnut', '#efdab6', '#b3855f'], slate: ['Slate', '#dde5ea', '#7393a9'],
@@ -9,13 +8,12 @@ export const BOARD_THEMES: Record<string, [name: string, light: string, dark: st
 }
 export type Coords = 'inside' | 'outside' | 'off'
 export type Anim = 'normal' | 'fast' | 'off'
-export interface BoardPrefs { theme: string; pieces: string; coords: Coords; legal: boolean; anim: Anim; moves: boolean; fig: boolean }
-export const BOARD_DEF: BoardPrefs = { theme: 'green', pieces: 'celtic', coords: 'inside', legal: true, anim: 'normal', moves: true, fig: true }
+export interface BoardPrefs { theme: string; coords: Coords; legal: boolean; anim: Anim; moves: boolean; fig: boolean }
+export const BOARD_DEF: BoardPrefs = { theme: 'green', coords: 'inside', legal: true, anim: 'normal', moves: true, fig: true }
 
 export function bprefs(): BoardPrefs {
   const raw = (PR().set.board || {}) as Partial<BoardPrefs>; const p: BoardPrefs = { ...BOARD_DEF, ...raw }
   if (!BOARD_THEMES[p.theme]) p.theme = BOARD_DEF.theme
-  if (!PIECE_SETS[p.pieces]) p.pieces = BOARD_DEF.pieces
   if (!['inside', 'outside', 'off'].includes(p.coords)) p.coords = 'inside'
   if (!['normal', 'fast', 'off'].includes(p.anim)) p.anim = 'normal'
   return p

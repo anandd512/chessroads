@@ -20,8 +20,6 @@ export default function About() {
         <Row title="Engine" subtitle="Stockfish 19 via stockfish.js · GNU GPL v3" onPress={open('https://github.com/nmrugg/stockfish.js')} />
         <Row title="Stockfish source code" subtitle="github.com/official-stockfish/Stockfish" onPress={open('https://github.com/official-stockfish/Stockfish')} />
         <Row title="Opening names" subtitle="Standard ECO classification" />
-        <Row title="Celtic and Spatial pieces" subtitle="Maurizio Monge Â· MIT licence" onPress={open('https://github.com/maurimo/chess-art')} />
-        <Row title="Chessnut pieces" subtitle="Alexis Luengas Â· Apache 2.0 licence" onPress={open('https://github.com/LexLuengas/chessnut-pieces')} />
         <Row title="Fonts" subtitle="Bricolage Grotesque, Literata, Noto Sans Symbols 2 (SIL Open Font License)" />
       </Group>
       <SectionTitle>Your data</SectionTitle>

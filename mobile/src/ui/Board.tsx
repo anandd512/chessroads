@@ -1,16 +1,15 @@
-// The chess board: SVG piece sets, board colours and coordinates (Board settings), pieces that glide between squares,
+// The chess board: glyph pieces, board colours and coordinates (Board settings), pieces that glide between squares,
 // drag with a lifted piece and a hover outline, a pop-out promotion column, and a move list you can step back
 // through. Touches that start on empty squares fall through, so a board inside a scroll view still scrolls (web
 // review B26). With VoiceOver on, every square is a button you can play from. Mirrors the website's BoardView.
 import React, { memo, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { AccessibilityInfo, Animated, Easing, LayoutChangeEvent, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native'
-import Svg, { Defs, Polygon, Polyline, RadialGradient, Rect, Stop, SvgXml } from 'react-native-svg'
+import Svg, { Defs, Polygon, Polyline, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { router } from 'expo-router'
 import { Chess, Move, colorOf, typeOf, sqName, PNAME, Q, R, B, N } from '../lib/chess'
 import { haptic } from '../lib/device'
 import { font, useTheme } from './theme'
 import { Icon } from './kit'
-import { PIECE_SETS } from './pieces'
 import { BOARD_THEMES, BOARD_FX, animMs, useBoardPrefs } from './boardPrefs'
 
 export interface Arrow { from: number; to: number; color?: string }
@@ -29,14 +28,22 @@ export interface BoardProps {
   toolbar?: boolean
 }
 
-const PCH = ' PNBRQK'
-export const pcode = (p: number) => (p & 8 ? 'b' : 'w') + PCH[p & 7]
 
-export const Piece = memo(function Piece({ code, size, set }: { code: string; size: number; set: string }) {
-  return <SvgXml xml={PIECE_SETS[set].p[code]} width={size} height={size} />
+// Solid glyphs (the "black" set) give the body; the outline glyphs give white pieces their edge.
+const SOLID: Record<number, string> = { 1: '♟︎', 2: '♞︎', 3: '♝︎', 4: '♜︎', 5: '♛︎', 6: '♚︎' }
+const OUTLINE: Record<number, string> = { 1: '♙︎', 2: '♘︎', 3: '♗︎', 4: '♖︎', 5: '♕︎', 6: '♔︎' }
+const WHITE_FILL = '#fbfbf8', INK = '#1d2433'
+
+export const PieceGlyph = memo(function PieceGlyph({ p, size }: { p: number; size: number }) {
+  const t = typeOf(p), black = colorOf(p) === 1
+  const st = { fontFamily: font.pieces, fontSize: size * 0.84, lineHeight: size, width: size, height: size, textAlign: 'center' as const, includeFontPadding: false }
+  return (
+    <View style={{ width: size, height: size }} pointerEvents="none">
+      <Text allowFontScaling={false} style={[st, { position: 'absolute', color: black ? INK : WHITE_FILL, textShadowColor: black ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.25)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0.5 }]}>{SOLID[t]}</Text>
+      {!black ? <Text allowFontScaling={false} style={[st, { position: 'absolute', color: INK }]}>{OUTLINE[t]}</Text> : null}
+    </View>
+  )
 })
-/** One piece in the current piece set (promotion pickers, previews). */
-export function PieceGlyph({ p, size }: { p: number; size: number }) { const bp = useBoardPrefs(); return <Piece code={pcode(p)} size={size} set={bp.pieces} /> }
 
 // Identity for Chess objects, so a new game (a new puzzle, a restart) doesn't animate from the old position.
 const gameIds = new WeakMap<Chess, number>(); let nextGameId = 1
@@ -270,7 +277,7 @@ export function Board({ game: g, ply, orient: baseOrient, movable, arrows = [], 
                 {/* pieces */}
                 {ents.current.map((e) => (
                   <Animated.View key={e.id} pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: sq, height: sq, zIndex: e.z, opacity: e.op, transform: e.xy.getTranslateTransform() }}>
-                    <View style={{ opacity: drag && drag.from === e.s && !e.leaving ? 0.28 : 1 }}><Piece code={pcode(e.p)} size={sq} set={bp.pieces} /></View>
+                    <View style={{ opacity: drag && drag.from === e.s && !e.leaving ? 0.28 : 1 }}><PieceGlyph p={e.p} size={sq} /></View>
                   </Animated.View>
                 ))}
                 {/* legal-move dots and capture rings, above the pieces */}
@@ -286,7 +293,7 @@ export function Board({ game: g, ply, orient: baseOrient, movable, arrows = [], 
                     <Text style={{ color: c.onInk, fontFamily: font.sansSemi, fontSize: 13 }}>Back to the current position</Text>
                   </Pressable>
                 ) : null}
-                {promo ? <PromoColumn moves={promo} col={disp(promo[0].to)[0]} down={disp(promo[0].to)[1] === 0} sq={sq} set={bp.pieces} turn={g.turn}
+                {promo ? <PromoColumn moves={promo} col={disp(promo[0].to)[0]} down={disp(promo[0].to)[1] === 0} sq={sq} turn={g.turn}
                   onPick={(m) => { setPromo(null); userMoved.current = true; onMove?.(m) }} onCancel={() => setPromo(null)} /> : null}
               </View>
               {gutter ? (
@@ -300,7 +307,7 @@ export function Board({ game: g, ply, orient: baseOrient, movable, arrows = [], 
         {/* the lifted piece follows the finger, larger and above it so the finger doesn't hide it */}
         {drag && g.b[drag.from] ? (
           <Animated.View pointerEvents="none" style={{ position: 'absolute', left: gutter, top: 0, width: sq * GROW, height: sq * GROW, zIndex: 20, transform: [...ghost.getTranslateTransform(), { scale: ghostScale }], shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 6 } }}>
-            <Piece code={pcode(g.b[drag.from])} size={sq * GROW} set={bp.pieces} />
+            <PieceGlyph p={g.b[drag.from]} size={sq * GROW} />
           </Animated.View>
         ) : null}
       </View>
@@ -316,7 +323,7 @@ export function Board({ game: g, ply, orient: baseOrient, movable, arrows = [], 
                     {white || i === 0 ? <Text style={{ color: c.muted, fontFamily: font.sans, fontSize: 13, marginLeft: i ? 6 : 0 }}>{Math.floor(ab / 2) + 1}{white ? '.' : '…'}</Text> : null}
                     <Pressable onPress={() => goPly(i + 1)} accessibilityRole="button" accessibilityLabel={`Move ${Math.floor(ab / 2) + 1}, ${white ? 'White' : 'Black'}: ${x.san}`} accessibilityState={{ selected: on }}
                       style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, paddingVertical: 4, borderRadius: 6, backgroundColor: on ? c.brassSoft : 'transparent', borderBottomWidth: on ? 2 : 0, borderBottomColor: c.brass }}>
-                      <San san={x.san} color={white ? 'w' : 'b'} fig={bp.fig} set={bp.pieces} ink={c.ink} />
+                      <San san={x.san} color={white ? 'w' : 'b'} fig={bp.fig} ink={c.ink} />
                     </Pressable>
                   </React.Fragment>
                 )
@@ -344,18 +351,21 @@ function BarButton({ icon, label, onPress, disabled }: { icon: Parameters<typeof
 }
 
 /** SAN with small piece icons (figurine notation) or plain letters. */
-function San({ san, color, fig, set, ink }: { san: string; color: 'w' | 'b'; fig: boolean; set: string; ink: string }) {
+// Figurines: outline glyphs for White, solid for Black.
+const FIG = { w: { K: '♔︎', Q: '♕︎', R: '♖︎', B: '♗︎', N: '♘︎' }, b: { K: '♚︎', Q: '♛︎', R: '♜︎', B: '♝︎', N: '♞︎' } } as const
+function San({ san, color, fig, ink }: { san: string; color: 'w' | 'b'; fig: boolean; ink: string }) {
   const txt = (s: string, k: string) => <Text key={k} style={{ color: ink, fontFamily: font.sansBold, fontSize: 15 }}>{s}</Text>
+  const figure = (l: string, k: string) => <Text key={k} allowFontScaling={false} style={{ color: ink, fontFamily: font.pieces, fontSize: 17, marginRight: 1 }}>{FIG[color][l as keyof typeof FIG.w]}</Text>
   if (!fig) return txt(san, 's')
   const out: React.ReactNode[] = []; let rest = san
-  const m = /^([NBRQK])/.exec(rest); if (m) { out.push(<Piece key="p" code={color + m[1]} size={17} set={set} />); rest = rest.slice(1) }
+  const m = /^([NBRQK])/.exec(rest); if (m) { out.push(figure(m[1], 'p')); rest = rest.slice(1) }
   const pr = /=([NBRQ])/.exec(rest)
-  if (pr) { out.push(txt(rest.slice(0, pr.index + 1), 'a'), <Piece key="q" code={color + pr[1]} size={17} set={set} />, txt(rest.slice(pr.index + 2), 'b')) } else out.push(txt(rest, 'r'))
+  if (pr) { out.push(txt(rest.slice(0, pr.index + 1), 'a'), figure(pr[1], 'q'), txt(rest.slice(pr.index + 2), 'b')) } else out.push(txt(rest, 'r'))
   return <View style={{ flexDirection: 'row', alignItems: 'center' }}>{out}</View>
 }
 
 /** Promotion: the four pieces stack over the promotion square, queen first, with a cancel button at the end. */
-function PromoColumn({ moves, col, down, sq, set, turn, onPick, onCancel }: { moves: Move[]; col: number; down: boolean; sq: number; set: string; turn: number; onPick: (m: Move) => void; onCancel: () => void }) {
+function PromoColumn({ moves, col, down, sq, turn, onPick, onCancel }: { moves: Move[]; col: number; down: boolean; sq: number; turn: number; onPick: (m: Move) => void; onCancel: () => void }) {
   const items = [Q, N, R, B]
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(10,14,20,0.38)', zIndex: 30 }]} accessibilityViewIsModal>
@@ -364,7 +374,7 @@ function PromoColumn({ moves, col, down, sq, set, turn, onPick, onCancel }: { mo
         {items.map((pr) => (
           <Pressable key={pr} onPress={() => onPick(moves.find((m) => m.promo === pr)!)} accessibilityRole="button" accessibilityLabel={'Promote to ' + PNAME[pr]}
             style={({ pressed }) => ({ width: sq, height: sq, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? '#e6e6e6' : '#fff' })}>
-            <Piece code={pcode(pr | (turn ? 8 : 0))} size={sq * 0.88} set={set} />
+            <PieceGlyph p={pr | (turn ? 8 : 0)} size={sq * 0.95} />
           </Pressable>
         ))}
         <Pressable onPress={onCancel} accessibilityRole="button" accessibilityLabel="Cancel promotion" style={({ pressed }) => ({ height: sq / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? '#dcdcdc' : '#f1f1f1' })}>

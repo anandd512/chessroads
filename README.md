@@ -28,7 +28,7 @@ You never have to decide what to study next.
 | **It explains, not just marks** | Play a wrong move in a puzzle and Stockfish shows the reply that refutes it, and why. Every move you play in the repertoire comes with a reason. |
 | **Built to stick** | Missed puzzles and learned opening lines come back on a spaced-repetition schedule, so what you learn this week is still there in month five. |
 | **Free and private** | No ads, and no account needed: your progress is saved in your browser. If you want it on every device, sign in with Microsoft or a code sent to your email (no password) and it syncs. Only your email address and progress are stored, and you can download or delete them any time ([privacy and terms](privacy.html)). |
-| **A board that feels good** | Three piece sets and six board colours, pieces that glide and lift as you drag them, legal-move dots, a pop-out promotion picker, flip, coordinates inside or outside, and a move list you can step back through. On the web, right-click to mark squares and draw arrows. Settings sync between devices. |
+| **A board that feels good** | Six board colours, pieces that glide and lift as you drag them, legal-move dots, a pop-out promotion picker, flip, coordinates inside or outside, and a move list you can step back through. On the web, right-click to mark squares and draw arrows. Settings sync between devices. |
 | **Works anywhere** | It's a web page: open it on a laptop, tablet or phone. There is also a native iPhone and iPad app that uses the same account and syncs with the website. |
 
 ## What you train
@@ -120,4 +120,4 @@ The iOS app reads its content from this page. After editing content, also run `n
 
 ## Credits
 
-Puzzles from the [Lichess open database](https://database.lichess.org/) (CC0). Opening names follow the standard ECO classification. Engine: [Stockfish](https://stockfishchess.org/) 19, via the [stockfish.js](https://github.com/nmrugg/stockfish.js) WebAssembly build, licensed under the GNU GPL v3 (see `engine/COPYING.txt`; source code is available at those links). Pieces: Celtic and Spatial by Maurizio Monge ([MIT](https://github.com/maurimo/chess-art)) and Chessnut by Alexis Luengas ([Apache 2.0](https://github.com/LexLuengas/chessnut-pieces)); see `licenses/PIECES.md`.
+Puzzles from the [Lichess open database](https://database.lichess.org/) (CC0). Opening names follow the standard ECO classification. Engine: [Stockfish](https://stockfishchess.org/) 19, via the [stockfish.js](https://github.com/nmrugg/stockfish.js) WebAssembly build, licensed under the GNU GPL v3 (see `engine/COPYING.txt`; source code is available at those links).
