@@ -96,6 +96,7 @@ backend/                    Azure Functions: passwordless sign-in and progress s
 mobile/                     The iPhone and iPad app (Expo). Same content, engine, progress format and account (see mobile/README.md)
 .nojekyll                   Tells GitHub Pages to serve the files as they are
 PRODUCT_REVIEW.md           Product and UX review
+CHESSCOM_ANALYSIS.md        Competitor analysis of Chess.com and the scenarios that fit chessroads
 ```
 
 **Run locally:** serve the folder with any static web server, for example `npx serve` or `python -m http.server`, and open the address it prints. Opening `index.html` straight from disk works for everything except the engine features, because browsers don't start engine workers from local files.
