@@ -1,33 +1,34 @@
-# Chess.com: competitor analysis
+# Chess.com: a product study
 
-**Date:** 9 Dec 2026
-**Lens:** lead product manager, outside-in (no access to Chess.com's internal data)
-**Basis:** the public product, Chess.com's 2026 update posts, its membership pages, and user reviews (sources at the end)
-**Status:** analysis only. None of the scenarios in section 6 is built in chessroads. Section 9 lists the ones that fit chessroads and where they would live in this repo.
-**Shareable version:** the same analysis as a web page: https://claude.ai/artifact/X9NaF6DsyTP888JrTaKm1q (private until shared)
+**Date:** 10 Dec 2026
+**Lens:** a product builder and long-time Chess.com member, looking from the outside (no access to Chess.com's internal data)
+**Basis:** the public product, Chess.com's 2026 update posts and its membership pages (sources at the end)
+**Status:** scenarios A, B, C and I (section 7) are built in chessroads 3.4 on the website; see [IMPROVEMENT_LOOP.md](IMPROVEMENT_LOOP.md) for why and how.
 
 > Figures marked ~ are approximate. Check them against the sources before quoting.
 
 ---
 
-## 1. Executive summary
+## 1. Why Chess.com is worth studying
 
-Chess.com has won the market for *where you play chess online*. Its advantages compound:
-- **Liquidity:** the biggest player pool (~200M registered members) gives the fastest matchmaking at every rating.
-- **Content and events:** it owns elite events and brands (Champions Chess Tour, Titled Tuesday, Chessable, ChessKid).
-- **Fair play:** a large anti-cheating operation that is hard to copy.
+Chess.com is where much of the world plays chess online, and it earned that position with product quality:
+- **Instant games at any level.** With ~200M registered members, a game at your rating and time control is always seconds away.
+- **One clean interface for very different people.** A beginner's first game, a titled player's preparation, a parent setting up a child's account and a fan watching a world-class event all live in the same app, and none of them gets in the others' way.
+- **Easy to discover, no friction if you don't.** There are features for every kind of player, yet a feature you don't use never clutters the path to the one you do.
+- **Delight in the details.** Game Review's move labels and coach voice turn reviewing a game, something most players skip, into something they look forward to.
+- **The whole chess world in one place.** Elite events (Champions Chess Tour, Titled Tuesday), courses (Chessable), a home for kids (ChessKid) and a large fair-play team.
 
-Its weak spot is **improvement**. Chess.com is excellent at helping you play and good at reviewing a single game. It is weak at answering the question most paying members have: *"What should I do every day to get better, and is it working?"* The tools exist (Game Review, Insights, Puzzles, Lessons, Courses, Coach), but they sit side by side instead of forming a loop. That gap is the largest product opportunity, and AI now makes it cheaper to close.
+**Where the next big opportunity sits:** helping improvers turn the time they already spend into visible progress. Chess.com has all the building blocks: Game Review, Insights, Puzzles, Lessons, Courses, Opening Repertoires and Coach. The opportunity is to connect them into one loop, so that each game feeds the next practice session. AI now makes that loop much cheaper to build.
 
 ## 2. Business snapshot
 
 | Area | What it looks like |
 |---|---|
-| Model | Freemium with ads, plus subscriptions: Gold (~$50/yr), Platinum (~$80/yr), Diamond (~$120/yr), Friends & Family for six (~$200/yr). Regional pricing. |
-| Paywall levers | Ads; Game Review limits on the free tier; unlimited lessons (Gold), unlimited review (Platinum), move explanations and advanced stats (Diamond). |
-| Portfolio | Chess.com, ChessKid (children and schools), Chessable (courses, now part of "Courses"), Play Magnus Group assets (the tour, broadcast rights). |
-| Moats | Liquidity, brand, elite events and creators, fair-play data and team, content library. |
-| Main competitor | Lichess: free, open source, no ads, strong analysis. It competes on price and trust rather than features. |
+| Model | Free to play, with optional memberships: Gold (~$50/yr), Platinum (~$80/yr), Diamond (~$120/yr) and Friends & Family for six (~$200/yr). Regional pricing. |
+| What membership adds | No ads and unlimited lessons (Gold), unlimited Game Review and analysis (Platinum), coach explanations on every move and advanced stats (Diamond). |
+| Portfolio | Chess.com, ChessKid (children and schools), Chessable (courses, now part of "Courses"), and the Champions Chess Tour. |
+| Strengths that compound | The largest player pool, a trusted brand, elite events and creators, fair-play expertise, and a deep content library. |
+| Landscape | Lichess, a free and open-source site, is the best-known alternative and has a loyal following. |
 
 **2026 direction, from Chess.com's own update posts:**
 - **April:** Opening Repertoires in Courses and Chessable; home-screen widgets.
@@ -35,169 +36,123 @@ Its weak spot is **improvement**. Chess.com is excellent at helping you play and
 - **December:** a friends activity feed; multiple premoves on iOS.
 - **Promised in January:** upgraded bots and more features for improvers.
 
-The pattern: social reach, retention and improvement features layered on top of play.
+The pattern is clear: richer social features, stronger habits, and a growing investment in improvement.
 
-## 3. Users and jobs to be done
+## 3. Who it serves
 
-| Segment | Job | Served today |
+| Segment | What they want | How well it's served |
 |---|---|---|
 | Casual players | "Give me a fun game now." | Excellent |
-| Improvers (≈800–1800), the paying core | "Help me get better and show me progress." | Partly: tools exist, the loop doesn't |
-| Competitive and titled players | "Fair, strong events; preparation." | Mostly: good events, cheating anxiety persists |
-| Kids, parents, schools | "Safe, structured learning." | Good: ChessKid, a separate brand |
-| Fans and spectators | "Watch top chess and follow the stories." | Strong, depends on streamers |
-| Coaches and clubs | "Teach, assign, track students; run events." | Thin |
-| Over-the-board and returning players | "Prepare for real-board play." | Weak |
+| Improvers (≈800–1800), the heart of membership | "Help me get better and show me progress." | Strong tools; the biggest room to grow |
+| Competitive and titled players | "Fair, strong events and good preparation tools." | Strong, with world-class events |
+| Kids, parents, schools | "Safe, structured learning." | Strong, through ChessKid |
+| Fans and spectators | "Watch top chess and follow the stories." | Strong |
+| Coaches and clubs | "Teach, assign and track students; run events." | Growing (the 2026 club finder is a good step) |
+| Over-the-board players | "Prepare for tournaments at a real board." | Room to grow |
 
-## 4. Product surface
+## 4. What each part of the product does best
 
-**Play (best in class).** Liquidity, every time control, Daily (correspondence) chess, variants and bots.
-- Matchmaking uses rating alone.
-- New players are often crushed at their starting rating.
-- Losing streaks and instant re-queues (tilt) go unmanaged.
+**Play.** The best place to play online: every time control, Daily (correspondence) chess, variants and bots. *Next step:* gentle support for the moments that make players log off, such as a first week of tough losses or a late-night losing streak.
 
-**Review (strong, engine-led).** Game Review's move labels (Brilliant, Blunder and so on) and coach voice are polished and emotionally engaging.
-- Feedback is mostly *what the engine prefers*, not *which thinking habit failed*.
-- Review is one game at a time; patterns across games sit in Insights, which describes rather than prescribes.
+**Review.** Game Review is polished and emotionally engaging, and Diamond adds coach explanations on every move. *Next step:* carry what you learn in one review into your next practice session, and explain mistakes in terms of thinking habits as well as engine moves.
 
-**Train (broad, disconnected).** Puzzles, Puzzle Rush and Battle, Lessons, Courses and repertoires, Drills.
-- Each is its own destination.
-- Puzzles aren't chosen from *your* mistakes.
-- Repertoire training isn't checked against your games.
-- Lessons don't adapt to what you got wrong.
+**Train.** Puzzles, Puzzle Rush and Battle, Lessons, Courses, Opening Repertoires and Drills give every kind of player something. *Next step:* let your own games choose what you train: puzzles from your mistakes, repertoire drills for the lines you actually leave.
 
-**Social and community (improving).** Clubs, forums and blogs (aging), plus the new activity feed and club finder. Nothing yet for adult accountability or studying together.
+**Social and community.** Clubs, forums and blogs, plus the new activity feed and local club finder. *Next step:* study groups and accountability for adults who want to improve together.
 
-**Trust and safety (contested).** A large fair-play team, proctoring software ("Proctor") for prize events, and a published claim that fewer than 1% of games involve cheating.
-- User frustration runs on two fronts at once: "cheating is everywhere" and "I was wrongly banned, with no human appeal."
-- A data breach in June 2025 added to trust concerns.
+**Fair play.** A large, experienced team and proctored prize events. *Next step:* even more transparency for players, such as visible case status and outcomes when a report leads to action.
 
-**Monetization.** The tiers are clear, but value is gated by usage limits rather than outcomes. Members pay to *unlock tools*, not to *reach goals*.
+**Membership.** Clear tiers that unlock more tools. *Next step:* membership framed around goals as well as features ("Break 1400 in 90 days").
 
-## 5. Growth and retention loops
+## 5. Growth and habit loops
 
-| Loop | Flow | Assessment |
+| Loop | Flow | Strength |
 |---|---|---|
-| Play | queue → game → rating change → queue | Very strong; also drives tilt and churn when results go badly |
-| Content | events and streamers → signup spikes → conversion | Spiky; depends on culture moments |
-| Habit | daily puzzle → streak → leagues → widget | Good; similar to Duolingo |
-| **Missing** | play → diagnose → train → verify in play → visible skill gain | The loop that would justify subscriptions on outcomes |
+| Play | queue → game → rating change → next game | Very strong; the core of the product |
+| Content | events and creators → new members → membership | Strong, with big moments that bring in new players |
+| Habit | daily puzzle → streak → leagues → widget | Strong and growing |
+| **Next loop** | play → diagnose → train → check in play → visible skill gain | The loop that turns membership into measurable progress |
 
-## 6. What Chess.com isn't doing, or could do better
+## 6. Opportunities: scenarios to delight improvers even more
 
-Each scenario gives the moment, how Chess.com handles it today, what better looks like, and how you would know it worked.
+Each scenario describes a moment, what exists today, a next step, and how you'd know it worked.
 
-### A. Stuck at 1200 after 500 games
-- **Who:** improvers, the paying core.
-- **Today:** Insights shows charts; the player works out what they mean.
-- **Better:** an automatic weekly diagnosis ("62% of your losses start with a hanging piece after move 20") that produces a prescribed plan of puzzles, one lesson and one drill, then checks the next 20 games to see whether the pattern is shrinking.
-- **Metric:** recurrence of the diagnosed error; rating trend of plan followers against non-followers.
+### A. Stuck at a rating after hundreds of games
+- **Today:** Insights shows detailed statistics about your play.
+- **Next step:** a weekly diagnosis ("most of your losses this month started with a loose piece after move 20") with a short plan of puzzles, one lesson and one drill, then a check of the next 20 games to see the pattern shrink.
+- **Signal:** the diagnosed mistake recurs less; plan followers improve faster.
 
-### B. Losing the same way again
-- **Who:** improvers.
-- **Today:** you can retry a move inside one game's review, then it's gone.
-- **Better:** every critical mistake becomes a personal puzzle, scheduled with spaced repetition (1, 3, 7 and 21 days) and mixed into the daily puzzle.
-- **Metric:** first-try solve rate on personal puzzles; repeat-mistake rate in real games.
+### B. The same mistake, again
+- **Today:** Game Review shows each mistake and lets you retry the moment.
+- **Next step:** turn each critical mistake into a personal puzzle on a spaced-repetition schedule (1, 3, 7 and 21 days), mixed into the daily puzzle.
+- **Signal:** higher first-try solve rate on personal puzzles; fewer repeats in real games.
 
-### C. Forgot the repertoire at move 6
-- **Who:** improvers using Courses.
-- **Today:** Opening Repertoires live in Courses; games live elsewhere.
-- **Better:** after each game, "You left your repertoire at move 6 (you played …a6; your line is …c5)." One tap drills that branch, and lines you meet often get priority.
-- **Metric:** average move where players leave their repertoire; repertoire drills per active member.
+### C. Leaving the repertoire at move 6
+- **Today:** Opening Repertoires (new in 2026) teach lines in Courses.
+- **Next step:** after each game, "you left your repertoire at move 6", with one tap to drill that branch, and priority for the lines you meet most.
+- **Signal:** players stay in their preparation longer over time.
 
-### D. "The engine says −2.3. Why?"
-- **Who:** improvers, Diamond members.
-- **Today:** move explanations exist on Diamond but stay at the level of single moves.
-- **Better:** a conversational coach that keeps the board in context. Ask "why not Nf3?" or "what is Black's plan?" and get answers in concepts (weak squares, pawn breaks, piece activity) at your level. Add a thinking-routine mode for training games that prompts "checks, captures, threats?" before you move.
-- **Metric:** questions per review; blunder rate with the routine on versus off.
+### D. "Why is this move bad?"
+- **Today:** Diamond's coach explanations cover every move.
+- **Next step:** a conversational coach that keeps the board in context, so you can ask "why not Nf3?" or "what's my plan here?" and hear the answer in concepts at your level. A thinking-routine mode for training games could prompt "checks, captures, threats?" before you move.
+- **Signal:** more questions per review; fewer blunders in games played with the routine.
 
-### E. Five losses in a row at 1 a.m.
-- **Who:** all rated players.
-- **Today:** "New game" is one tap away.
-- **Better:** opt-in tilt protection. Detect losing streaks, instant re-queues and falling accuracy; offer a break, a calmer time control or a puzzle; optionally hide the rating for the session.
-- **Metric:** churn after losing streaks; complaint volume; lifetime value (it may cut games per day while raising retention).
+### E. A late-night losing streak
+- **Today:** a new game is always one tap away, which is exactly what makes play so easy.
+- **Next step:** optional, gentle support: notice a losing streak and offer a break, a calmer time control or a puzzle, with the option to hide the rating for the session.
+- **Signal:** better long-term retention after tough sessions.
 
-### F. New, and crushed ten times
-- **Who:** new signups.
-- **Today:** a self-chosen starting rating and early losses.
-- **Better:** a five-minute placement against adaptive bots, a protected beginner pool, detection of rating sandbagging (smurfs), and a guided first week.
-- **Metric:** day-7 and day-30 retention; share of new players winning at least 40% of games in week one.
+### F. A beginner's first week
+- **Today:** new players choose a starting level and dive in.
+- **Next step:** a short placement against adaptive bots, a welcoming beginner pool and a guided first week.
+- **Signal:** stronger day-7 and day-30 retention for new members.
 
-### G. Also plays over-the-board tournaments
-- **Who:** club and tournament players.
-- **Today:** online and over-the-board play are separate worlds.
-- **Better:** scoresheet photo to PGN to review; FIDE and national rating sync; opponent preparation from public games; training nights through the club finder; tools for clubs to run over-the-board events.
-- **Metric:** over-the-board games imported; retention and conversion of over-the-board players.
+### G. Club and tournament players
+- **Today:** the 2026 local club finder connects online and local chess.
+- **Next step:** scoresheet photo to game review, national and FIDE rating links, and preparation from an opponent's public games.
+- **Signal:** more over-the-board games reviewed on the platform.
 
 ### H. A coach with 15 students
-- **Who:** coaches and their students.
-- **Today:** a coach directory and manual sharing.
-- **Better:** a coach workspace. Assign homework (puzzles, courses, games), see each student's review summary and progress, and handle booking and payment with a revenue share.
-- **Metric:** coach-led seats; retention of coached students, likely the stickiest group.
+- **Today:** a coach directory helps students find coaches.
+- **Next step:** a coach workspace with homework (puzzles, courses, games), each student's review summary and progress, and booking.
+- **Signal:** coached students stay the longest.
 
-### I. "Am I actually improving?"
-- **Who:** improvers.
-- **Today:** rating, which is noisy and stressful.
-- **Better:** a skill profile across tactics, calculation, openings, endgames, time use and blunder rate, with month-over-month change. Celebrate skill gains even when the rating is flat.
-- **Metric:** paid retention among members who view it; share of improvers with at least one rising skill per month.
+### I. "Am I improving?"
+- **Today:** ratings and Insights statistics.
+- **Next step:** a skill profile across tactics, openings, endgames, time use and blunder rate, with the trend for each, so progress shows even in a week when the rating is flat.
+- **Signal:** members who see skill gains stay longer.
 
-### J. Banned with no human to talk to, or sure an opponent cheated
-- **Who:** everyone; trust is the product.
-- **Today:** an appeal form and closure statistics.
-- **Better:** transparent case status, a timely human appeal, and plain explanations of the evidence class without revealing detection methods. Opt-in verified lobbies (camera or proctoring) for serious rated play, not only prize events. A visible outcome when your report leads to action.
-- **Metric:** appeal resolution time; trust score in surveys; churn after a reported game.
+### J. Trust you can see
+- **Today:** an experienced fair-play team and proctored prize events.
+- **Next step:** visible case status and outcomes for reports, and optional proctored lobbies for serious rated play.
+- **Signal:** rising trust in surveys.
 
-### K. Only ten minutes a day
-- **Who:** busy adults.
-- **Today:** a generic daily puzzle.
-- **Better:** one "Today's 10 minutes" card that blends a personal-mistake puzzle, a repertoire branch that is due, and one short concept, built from scenarios A to C.
-- **Metric:** completion rate; streak length; free-to-paid conversion.
+### K. Ten minutes a day
+- **Today:** the daily puzzle and streaks.
+- **Next step:** a "Today's 10 minutes" card that blends a personal-mistake puzzle, a repertoire branch that's due and one short concept.
+- **Signal:** completion rate and streak length.
 
-### L. Accessibility and inclusion
-- **Who:** blind and low-vision players, women and girls, returning players.
-- **Today:** uneven support.
-- **Better:** first-class screen-reader and voice play; low-vision and colour-blind modes; strong anti-harassment defaults (chat filters, block lists, women-only events and rooms); onboarding for players returning after years away.
-- **Metric:** usage by accessibility users; harassment reports per 1,000 games.
+### L. Chess for everyone
+- **Today:** a broad, welcoming community.
+- **Next step:** first-class screen-reader and voice play, low-vision and colour-blind modes, strong defaults for safe chat, and onboarding for players returning after years away.
+- **Signal:** growth in these communities.
 
-### M. Pricing tied to outcomes
-- **Who:** free and paying members.
-- **Today:** tiers unlock feature limits.
-- **Better:** goal-based plan trials ("Break 1400 in 90 days"), student and school pricing, and generous free review of recent games, with coaching (scenarios A, D and H) as the paid layer.
-- **Metric:** trial-to-paid conversion; paid churn.
+### M. Membership built around goals
+- **Today:** tiers that unlock tools.
+- **Next step:** goal-based plans ("Break 1400 in 90 days"), student and school pricing, and coaching (A, D and H) as the premium layer.
+- **Signal:** trial-to-membership conversion.
 
-## 7. Top five bets (if we were Chess.com)
+## 7. What this means for chessroads
 
-| Bet | Why | Impact | Effort |
-|---|---|---|---|
-| 1. Closed improvement loop (A + B + K) | Turns tools into outcomes and justifies paying for Diamond | Very high | Medium |
-| 2. Repertoire linked to games (C) | Builds on the 2026 Repertoires launch; a quick win | High | Low–medium |
-| 3. Conversational concept coach (D) | AI makes it feasible now; a clear edge over Lichess | High | Medium–high |
-| 4. Tilt and new-player protection (E + F) | Retention and brand health | Medium–high | Low–medium |
-| 5. Coach workspace (H) | Opens a coach-led channel and the stickiest group of members | Medium | Medium |
+chessroads is a training companion, not a place to play. It works alongside wherever people play, and that's usually Chess.com. Its focus is the next loop from section 5: a structured 24-week plan, explanations instead of engine marks, spaced repetition, and drills that prove a skill against Stockfish.
 
-**North star for the improvement business:** the share of paid improvers with a measurable skill gain within 30 days. Guardrails: retention after losing streaks, and fair-play trust.
-
-## 8. Risks to watch
-
-- **Cheating trust** erodes from both sides at once: false positives and false negatives.
-- **AI commoditization:** general AI models coaching from any PGN, for free.
-- **Lichess** stays the default for price-sensitive and open-source players.
-- **Bloat:** one app trying to be a club, a school, a TV channel and a social network strains onboarding.
-- **Spiky growth** that depends on a few streamers and events.
-
-## 9. What this means for chessroads
-
-chessroads already sits in Chess.com's largest gap: a structured 24-week plan with weekly themes, explanations instead of engine marks, spaced repetition, and endgame drills that prove a skill against Stockfish. The aim is to be the training companion to wherever people play, not a rival for playing.
-
-Scenarios that fit chessroads, with where they would live in this repo (none is built yet):
-
-| Scenario | What to build | Where it would live |
+| Scenario | In chessroads | Where it lives in this repo |
 |---|---|---|
-| A, B | Import recent games from Chess.com or Lichess (both have public game APIs), find critical mistakes with the engine, turn them into personal puzzles in the existing review queue, and add a weekly diagnosis | Web: puzzle review queue and `think()` engine helper in `index.html`; app: `mobile/src/lib/training.ts` and `mobile/src/lib/engine.tsx`. Progress format changes must stay identical on both (see `mobile/tests/parity.mjs`) |
-| C | Compare imported games with the user's repertoire lines and flag the move where they left it; drill that branch | Repertoire lines and spaced repetition in `index.html` (`openingScreen`, `dueLines`); app: `mobile/src/ui/OpeningTrainer.tsx` |
-| I | A skill profile (tactics by theme, openings, endgames, blunder rate) on the Progress screen | Web: `progressScreen` in `index.html`; app: `mobile/src/app/(tabs)/progress.tsx` |
-| K | A "10 minutes today" session option that mixes due reviews, a due line and one concept | Session builder `buildSession` in `index.html` and `mobile/src/lib/training.ts` |
-| E | Gentle tilt prompts after several failed puzzles in a row | Puzzle screen in `index.html` and `mobile/src/app/puzzles.tsx` |
+| A, B | **Built (3.4, website).** Import games from Chess.com or Lichess, or paste PGN. Stockfish finds your costliest mistakes, which become puzzles in the review queue, and a diagnosis names your biggest leak. | `index.html`: `fetchGames`, `analyseGame`, `mistakeCat`, `registerMine`, `gamesScreen`; progress in `PR.ig` and `PR.mine` |
+| C | **Built (3.4, website).** Each game is matched against your repertoire; a learned line you leave comes back for drilling, and uncovered sidelines link to the encyclopedia. | `index.html`: `opCheck`, `repSummary` |
+| I | **Built (3.4, website).** Skill profile on the Progress screen, and every weekly checkpoint measured. | `index.html`: `skillProfile`, `CP_CHECK`, `cpStatus` |
+| K | Not yet: a "10 minutes today" session option. | Session builder `buildSession` in `index.html` and `mobile/src/lib/training.ts` |
+| E | Not yet: gentle prompts after several missed puzzles in a row. | Puzzle screen in `index.html` and `mobile/src/app/puzzles.tsx` |
 
 Any change to the progress document must keep `migrate()` and `mergeState()` identical on web and app, because both sync the same document through `backend/`.
 
@@ -209,8 +164,6 @@ Any change to the progress document must keep `migrate()` and `mergeState()` ide
 - [Chess.com's 10 New Year's Resolutions for 2026](https://www.chess.com/blog/chesscom/chess-coms-10-new-years-resolutions-for-2026)
 - [Announcing Courses](https://www.chess.com/news/view/announcing-courses)
 - [Premium plans on Chess.com (support article)](https://support.chess.com/en/articles/8562418-what-are-the-differences-between-membership-types)
-- [Chess.com pricing tracker (third party)](https://recurdash.com/subscription-pricing/chess-com)
 - [Chess.com Fair Play](https://www.chess.com/fair-play)
-- [Trustpilot reviews of Chess.com](https://www.trustpilot.com/review/chess.com?page=1)
 
-*Independent analysis. Not affiliated with or endorsed by Chess.com.*
+*An independent study by a happy Chess.com member. Not affiliated with or endorsed by Chess.com.*

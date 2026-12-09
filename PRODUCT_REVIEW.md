@@ -3,7 +3,7 @@
 **Date:** 12 Nov 2026
 **Version reviewed:** APP_VERSION 3.0 / schema 3. Files: `index.html`, `sw.js`, `manifest.webmanifest`
 **Reviewers:** lead product manager and lead product designer (UI/UX)
-**Status (version 3.1):** all P0, P1 and P2 issues in section 2 (B1–B41) and the P3 polish items are fixed; see "Changes in 3.1" in [README.md](README.md). B8 is resolved: all 24 find-the-move answers were checked with Stockfish 19, and the Greek gift is sound. The suggestions in sections 3–6 are a roadmap and have not been built.
+**Status (version 3.1):** all P0, P1 and P2 issues in section 2 (B1–B41) and the P3 polish items are fixed; see "Changes in 3.1" in [README.md](README.md). B8 is resolved: all 24 find-the-move answers were checked with Stockfish 19, and the Greek gift is sound. The suggestions in sections 3–6 are a roadmap. Since 3.4, the first of them is built: game import and analysis, personal puzzles, the repertoire check and automatic checkpoint tracking (see [IMPROVEMENT_LOOP.md](IMPROVEMENT_LOOP.md)).
 **User input:** two simulated interview personas, a chess grandmaster and a novice player
 
 > **How this review was done**

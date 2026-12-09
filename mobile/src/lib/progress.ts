@@ -29,6 +29,14 @@ export interface Progress {
   items: Record<string, boolean>
   plan: Plan
   games: unknown[]
+  /** Linked Chess.com or Lichess account; at = last change or import (used to merge), last = last import. */
+  imp: { site: string; user: string; at: number; last?: number } | null
+  /** Imported game summaries, keyed by game id (website: gamesScreen). */
+  ig: Record<string, Record<string, unknown> & { an?: number }>
+  /** Personal puzzles built from mistakes in imported games. */
+  mine: Record<string, Record<string, unknown>>
+  /** Week index â†’ when its checkpoint was first passed. */
+  cp: Record<string, number>
   resetAt: number
   doneTasks: Record<string, number>
   course?: string
@@ -44,7 +52,7 @@ export interface Progress {
 }
 
 export function blank(): Progress {
-  return { set: { sound: true, auto: false, calc: false }, puz: {}, setPos: {}, rating: 1500, rcount: 0, rhist: [], review: {}, lines: {}, lessons: {}, items: {}, plan: { idx: 0, tasks: {}, carry: [], log: [] }, games: [], resetAt: 0, doneTasks: {} }
+  return { set: { sound: true, auto: false, calc: false }, puz: {}, setPos: {}, rating: 1500, rcount: 0, rhist: [], review: {}, lines: {}, lessons: {}, items: {}, plan: { idx: 0, tasks: {}, carry: [], log: [] }, games: [], resetAt: 0, imp: null, ig: {}, mine: {}, cp: {}, doneTasks: {} }
 }
 
 // Encyclopedia progress used to be keyed by ECO code + name. Map old keys to the per-line, per-colour keys.
@@ -65,6 +73,10 @@ export function migrate(input: unknown): Progress {
   if (!S.items) S.items = {}
   if (!S.review) S.review = {}
   if (!S.puz) S.puz = {}
+  if (!S.ig) S.ig = {}
+  if (!S.mine) S.mine = {}
+  if (!S.cp) S.cp = {}
+  if (S.imp === undefined) S.imp = null
   for (const k in S.puz) { const v = S.puz[k] as PuzRec & { t?: unknown }; if (v && 't' in v) delete v.t }
   for (const k of Object.keys(S.lines)) {
     if (!k.startsWith('eco|')) continue
@@ -99,6 +111,11 @@ export function mergeState(A: unknown, B: unknown): Progress {
   for (const [k, v] of Object.entries(older.doneTasks)) if (v) M.doneTasks[k] = v
   for (const [id, o] of Object.entries(older.review)) if (!M.review[id] && !newer.puz[id]) M.review[id] = o
   for (const [k, v] of Object.entries(older.setPos || {})) M.setPos[k] = Math.max(M.setPos[k] || 0, v)
+  // Imported games, personal puzzles and passed checkpoints are kept from both copies; the linked account follows the latest change.
+  for (const [id, o] of Object.entries(older.ig || {})) { const n = M.ig[id]; if (!n || (!n.an && o.an)) M.ig[id] = o }
+  for (const [id, o] of Object.entries(older.mine || {})) if (!M.mine[id]) M.mine[id] = o
+  for (const [k, v] of Object.entries(older.cp || {})) M.cp[k] = M.cp[k] ? Math.min(M.cp[k], v) : v
+  { const ia = (a.imp && a.imp.at) || 0, ib = (b.imp && b.imp.at) || 0; M.imp = (ib > ia ? b.imp : ia > ib ? a.imp : (newer.imp || older.imp)) || null }
   if ((older.plan.idx || 0) > (M.plan.idx || 0)) M.plan = clone(older.plan)
   else if (older.plan.idx === M.plan.idx) { for (const [k, v] of Object.entries(older.plan.tasks || {})) M.plan.tasks[k] = Math.max(M.plan.tasks[k] || 0, v) }
   const seen = new Set<string>()

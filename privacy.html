@@ -24,7 +24,7 @@ footer{margin-top:40px;color:var(--muted);font-size:.9rem}
 <body><main>
 <a class="back" href="./">‹ Back to chessroads</a>
 <h1>Privacy and terms</h1>
-<p class="sub">Last updated 5 December 2026</p>
+<p class="sub">Last updated 10 December 2026</p>
 
 <div class="card">
 <p><b>The short version.</b> You can use chessroads without an account. Then everything stays in your browser and nothing about you is sent to us.</p>
@@ -34,7 +34,7 @@ footer{margin-top:40px;color:var(--muted);font-size:.9rem}
 <h2 id="what-we-store-when-you-sign-in">What we store when you sign in</h2>
 <ul>
 <li><b>Your email address.</b> If you sign in with Microsoft, we also keep your name and an account ID from Microsoft.</li>
-<li><b>Your training progress:</b> puzzles you’ve tried, opening lines, lessons, where you are in the plan, your puzzle rating and your settings.</li>
+<li><b>Your training progress:</b> puzzles you’ve tried, opening lines, lessons, where you are in the plan, your puzzle rating and your settings. If you import games, it also includes the username you linked, short summaries of those games and the positions saved as puzzles (see below).</li>
 <li><b>When your account was created</b> and when you last signed in.</li>
 </ul>
 <p>That’s all. There are no passwords to store. Microsoft sign-in only tells us your name, email address and account ID, and gives us no access to anything else in your Microsoft account.</p>
@@ -51,6 +51,10 @@ footer{margin-top:40px;color:var(--muted);font-size:.9rem}
 
 <h2 id="what-stays-in-your-browser">What stays in your browser</h2>
 <p>Your progress is always saved in your browser’s storage, whether or not you sign in. When you’re signed in, a sign-in token is kept there too. chessroads doesn’t use cookies. The page loads its fonts from Google Fonts, so Google receives your browser’s request for those font files.</p>
+
+<h2 id="importing-your-games">Importing your games</h2>
+<p>Importing is optional. If you link a Chess.com or Lichess username, your browser fetches that player’s recent public games directly from the Chess.com or Lichess public game API, so those sites see the request in the usual way. No password is involved. You can also paste PGN instead, which is never sent anywhere.</p>
+<p>Each game is analysed by the chess engine inside your browser. chessroads then saves the username, a short summary of each game (date, opponent’s username and rating, result, the opening and your biggest mistakes) and the positions it turned into puzzles, as part of your progress. That stays in your browser, and syncs to your account only if you’re signed in. Use “Change account” on the Your games screen to unlink a username, or “Reset everything” on the Progress screen to remove it all.</p>
 
 <h2 id="the-ios-app">The iPhone and iPad app</h2>
 <p>The app works the same way as the website and uses the same account. Your progress is saved on your device, whether or not you sign in. When you’re signed in, the sign-in token is kept in the iOS Keychain. The app has no ads, analytics or tracking, and its fonts and chess engine are built in, so the only service it talks to is our server: to sign you in, to sync your progress, and to check which sign-in options are available. Links to chess.com and Lichess open in your browser.</p>

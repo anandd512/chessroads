@@ -78,6 +78,10 @@ try {
     S.plan.idx = rand(10); S.plan.tasks = { [S.plan.idx + ':0:rated:']: rand(10) }; S.plan.log = [{ idx: 0, t: now + rand(100), carried: 0 }]
     for (let i = 0; i < rand(5); i++) S.rhist.push([now + rand(1e6), 1200 + rand(800)])
     S.setPos = { fork: rand(20) }
+    if (rand(2)) S.imp = { site: rand(2) ? 'chesscom' : 'lichess', user: 'u' + rand(3), at: now + rand(1e6), last: now + rand(1e6) }
+    for (const id of ['cc:1', 'li:2', 'pgn:3']) if (rand(2)) S.ig[id] = rand(2) ? { id, t: now + rand(1e6), an: 1, blun: rand(4) } : { id, t: now + rand(1e6), an: 0, fm: 'e4 e5' }
+    for (const id of ['me:cc:1:9', 'me:li:2:12']) if (rand(2)) S.mine[id] = { f: '8/8/8/8/8/8/8/8 w - - 0 1', m: 'e2e4 e7e5', t: now + rand(1e6) }
+    for (const k of ['0', '1', '5']) if (rand(2)) S.cp[k] = now + rand(1e6)
     return S
   }
   for (let i = 0; i < 2000; i++) {

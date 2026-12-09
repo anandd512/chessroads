@@ -28,6 +28,7 @@ You never have to decide what to study next.
 | **It explains, not just marks** | Play a wrong move in a puzzle and Stockfish shows the reply that refutes it, and why. Every move you play in the repertoire comes with a reason. |
 | **Built to stick** | Missed puzzles and learned opening lines come back on a spaced-repetition schedule, so what you learn this week is still there in month five. |
 | **Free and private** | No ads, and no account needed: your progress is saved in your browser. If you want it on every device, sign in with Microsoft or a code sent to your email (no password) and it syncs. Only your email address and progress are stored, and you can download or delete them any time ([privacy and terms](privacy.html)). |
+| **It learns from your games** | Link your Chess.com or Lichess username, or paste PGN. Stockfish checks every game in your browser: your costliest mistakes come back as puzzles, every opening is compared with your repertoire, and each week's checkpoint is measured, not just listed. See [IMPROVEMENT_LOOP.md](IMPROVEMENT_LOOP.md). |
 | **A board that feels good** | Six board colours, pieces that glide and lift as you drag them, legal-move dots, a pop-out promotion picker, flip, coordinates inside or outside, and a move list you can step back through. On the web, right-click to mark squares and draw arrows. Settings sync between devices. |
 | **Works anywhere** | It's a web page: open it on a laptop, tablet or phone. There is also a native iPhone and iPad app that uses the same account and syncs with the website. |
 
@@ -47,6 +48,13 @@ Learn each line with arrows and explanations, then drill it from memory. Good al
 
 For everything outside the repertoire there's an **opening encyclopedia** of 3,865 named lines across ECO A00–E99. You can play any line from either side, practise with 820 puzzles from real games in those openings, and test yourself with "name that opening" quizzes.
 
+### Your games: the loop back to the plan
+- **Import** recent games from Chess.com or Lichess by username (public game data, no password), or paste PGN from anywhere, including over-the-board games.
+- **Analysis in your browser:** Stockfish finds your mistakes and blunders, names the kind (material left hanging, a missed tactic, mates, endgame technique, opening, positional) and shows your biggest leak across your last ten games.
+- **Personal puzzles:** up to three positions per game go into your review queue, and any move Stockfish rates as nearly as strong as its own is accepted.
+- **Repertoire check:** each game shows where it left your repertoire, and who left it. A learned line you left comes back for drilling; a sideline you don't cover links to the matching encyclopedia line.
+- **Measured checkpoints and a skill profile:** every weekly checkpoint is checked against your drills, lines, puzzles and games, and a missed one stays on Today until you meet it. The Progress screen tracks tactics, openings, endgames and real-game blunders, each with its trend.
+
 ### Middlegame: plans for quiet positions
 Twelve lessons on the thinking routine that prevents blunders, piece activity, pawn structures, open files and outposts, good and bad bishops, attacking the king, defence, when to trade, practical play, and model games. They are taught through reading, demos, quizzes and find-the-move positions. The find-the-move answers are checked with Stockfish.
 
@@ -60,7 +68,7 @@ Each week has seven sessions, done in order whenever you sit down:
 | Session | What you do |
 |---|---|
 | 1, 3, 5 | Tactics (the week's theme plus rated puzzles) and a study task: an opening line, a drill or a lesson |
-| 2, 4 | Play one 10+5 rapid game online, then review it with the thinking routine |
+| 2, 4 | Play one 10+5 rapid game online, then import it: chessroads analyses it, adds your mistakes to your review queue and checks your opening |
 | 6 | One longer 15+10 game and review |
 | 7 | Review: missed puzzles, due opening lines, and recognising openings |
 
@@ -96,7 +104,8 @@ backend/                    Azure Functions: passwordless sign-in and progress s
 mobile/                     The iPhone and iPad app (Expo). Same content, engine, progress format and account (see mobile/README.md)
 .nojekyll                   Tells GitHub Pages to serve the files as they are
 PRODUCT_REVIEW.md           Product and UX review
-CHESSCOM_ANALYSIS.md        Competitor analysis of Chess.com and the scenarios that fit chessroads
+CHESSCOM_ANALYSIS.md        A product study of Chess.com and the opportunities that fit chessroads
+IMPROVEMENT_LOOP.md         Why chessroads imports your games, checks your repertoire and measures checkpoints, and how
 ```
 
 **Run locally:** serve the folder with any static web server, for example `npx serve` or `python -m http.server`, and open the address it prints. Opening `index.html` straight from disk works for everything except the engine features, because browsers don't start engine workers from local files.
