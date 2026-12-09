@@ -141,7 +141,7 @@ function Explorer() {
 }
 
 function Practice() {
-  const c = useTheme(); const E = eco()
+  const E = eco()
   const [pool, setPool] = useState<'main' | 'all'>('main')
   const [side, setSide] = useState<'alt' | 'w' | 'b'>('alt')
   const [count, setCount] = useState<'5' | '10' | '20'>('5')

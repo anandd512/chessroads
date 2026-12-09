@@ -1,6 +1,6 @@
 // Progress: numbers that matter, the rating trend, weakest themes, account & sync, settings, backup.
 import React, { useEffect, useState } from 'react'
-import { Pressable, Switch, View } from 'react-native'
+import { Linking, Pressable, Switch, View } from 'react-native'
 import { router } from 'expo-router'
 import * as DocumentPicker from 'expo-document-picker'
 import Svg, { Line as SvgLine, Path, Text as SvgText } from 'react-native-svg'
@@ -13,7 +13,6 @@ import { ratingText, ratingLabel, repertoireMastered } from '@/lib/training'
 import { useAccount, accountLabel, syncNow, flushCloud, signOutFlow, deleteAccountFlow, removeIdentityFlow, downloadAccountData, exportProgress, importProgress, authConfig, AuthConfig, signInMethodsText, PRIVACY_URL } from '@/lib/account'
 import { useDevicePrefs, setDevicePref } from '@/lib/device'
 import { ask, toast } from '@/lib/dialogs'
-import { Linking } from 'react-native'
 
 function relTime(t: number) {
   if (!t) return 'not yet'; const s = (Date.now() - t) / 1000
@@ -78,6 +77,7 @@ export default function ProgressScreen() {
       <Group>
         <Row title="Auto-advance" subtitle="After a clean puzzle solve, move on automatically" right={<Switch value={!!S.set.auto} onValueChange={toggleSynced('auto')} trackColor={{ true: c.brass }} />} />
         <Row title="Calculation mode" subtitle="Play the whole line, including the replies, before checking" right={<Switch value={!!S.set.calc} onValueChange={toggleSynced('calc')} trackColor={{ true: c.brass }} />} />
+        <Row title="Board" subtitle="Colours, pieces, coordinates and the move list" onPress={() => router.push('/board')} />
         <Row title="Haptics" subtitle="On this device" right={<Switch value={dev.haptics} onValueChange={(v) => setDevicePref('haptics', v)} trackColor={{ true: c.brass }} />} />
       </Group>
 

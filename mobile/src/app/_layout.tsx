@@ -67,6 +67,7 @@ function Shell() {
         <Stack.Screen name="summary" options={{ presentation: 'fullScreenModal', headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="road" options={{ title: 'The 24-week road' }} />
         <Stack.Screen name="about" options={{ title: 'About' }} />
+        <Stack.Screen name="board" options={{ title: 'Board' }} />
       </Stack>
       <EngineHost />
       <Toaster />

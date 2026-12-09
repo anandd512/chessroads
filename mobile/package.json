@@ -32,6 +32,8 @@
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "~58.0.4",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -39,6 +41,7 @@
     "ios": "expo start --ios",
     "content": "node scripts/extract-content.mjs",
     "typecheck": "tsc --noEmit",
+    "lint": "expo lint",
     "test": "node tests/parity.mjs"
   },
   "private": true

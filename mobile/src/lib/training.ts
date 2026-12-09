@@ -108,6 +108,10 @@ export function taskDone(t: Task) {
   const p = taskProg(t.key); return t.n ? p >= t.n : p >= 1
 }
 export function bump(taskKey: string | undefined, amount = 1) { if (!taskKey) return; const S = PR(); S.plan.tasks[taskKey] = (S.plan.tasks[taskKey] || 0) + amount; save() }
+/** Finishing a lesson ticks every open task for it in today's session – also when the lesson was completed before
+ *  (eg-mates is set in weeks 1 and 2, eg-rook in 17 and 18) or was opened from the Lessons tab. Same rule as the website. */
+export function creditLesson(id: string) { if (planComplete()) return; for (const t of curSession().tasks) if (t.k === 'lesson' && t.ref === id && !taskProg(t.key)) bump(t.key) }
+export function lessonTaskOpen(id: string) { return !planComplete() && curSession().tasks.some((t) => t.k === 'lesson' && t.ref === id && !taskDone(t)) }
 
 export function taskLabel(t: Pick<Task, 'k' | 'ref' | 'n' | 'tc'>): [string, string] {
   switch (t.k) {

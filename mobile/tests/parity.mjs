@@ -13,9 +13,9 @@ import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { deepStrictEqual as strictEq, ok } from 'node:assert'
+import vm from 'node:vm'
 // Values from the sandbox come from another realm; compare their JSON form.
 const deepStrictEqual = (a, b, msg) => strictEq(JSON.parse(JSON.stringify(a ?? null)), JSON.parse(JSON.stringify(b ?? null)), msg)
-import vm from 'node:vm'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const app = join(here, '..')

@@ -10,7 +10,7 @@ import { Prose } from '@/ui/Prose'
 import { Chess, Move, replyVerdict, sqFrom, P, BLACK, typeOf, colorOf } from '@/lib/chess'
 import { LESSONS, Section, THEMES, SETS } from '@/lib/content'
 import { PR, save, useProgress } from '@/lib/store'
-import { bump } from '@/lib/training'
+import { creditLesson, lessonTaskOpen } from '@/lib/training'
 import { think, warmEngine } from '@/lib/engine'
 import { haptic } from '@/lib/device'
 import { backToToday } from '@/lib/nav'
@@ -25,11 +25,21 @@ export default function LessonScreen() {
   const [si, setSi] = useState(0)
   const [note, setNote] = useState<{ tone: Tone; v: string; t: string } | null>(null)
   const scroll = useRef<ScrollViewInstance>(null)
+  const visit = useRef<{ was: boolean | null; played: boolean }>({ was: null, played: false })
   useEffect(() => { if (L?.sections.some((s) => s.type === 'find' || s.type === 'drill')) warmEngine() }, [L])
   if (!L) return null
   const S = PR(); const rec = S.lessons[L.id] || (S.lessons[L.id] = { done: [], complete: false })
   const s = L.sections[si]; const last = si === L.sections.length - 1
+  if (visit.current.was === null) visit.current.was = rec.complete
   const mark = (i: number) => { if (!rec.done.includes(i)) { rec.done.push(i); save() } }
+  // All interactive parts done = lesson complete, even if you then leave from the last part (often its puzzle tiles)
+  // without pressing "Complete lesson". A lesson finished before only counts for a repeat task (eg-mates is set in
+  // weeks 1 and 2) once you replay one of its exercises in this visit. Same rule as the website.
+  const finish = () => {
+    if (L.sections.some((x, i) => INTERACTIVE(x.type) && !rec.done.includes(i))) return false
+    rec.complete = true; if (visit.current.played || !visit.current.was) creditLesson(L.id); save(); return true
+  }
+  const partDone = (i: number) => { mark(i); if (INTERACTIVE(L.sections[i].type)) { visit.current.played = true; finish() } }
   const ok = rec.done.includes(si) || !INTERACTIVE(s.type)
   const go = (i: number) => { setNote(null); setSi(i); scroll.current?.scrollTo({ y: 0, animated: false }) }
 
@@ -37,8 +47,10 @@ export default function LessonScreen() {
     if (!INTERACTIVE(s.type)) mark(si)
     if (!last) return go(si + 1)
     const missing = L.sections.map((_, i) => i).filter((i) => INTERACTIVE(L.sections[i].type) && !rec.done.includes(i))
-    if (missing.length) { setNote({ tone: 'info', v: 'Almost there', t: `Finish part${missing.length > 1 ? 's' : ''} ${missing.map((i) => i + 1).join(', ')} to complete the lesson – tap the numbers above.` }); return }
-    if (!rec.complete) { rec.complete = true; save(); bump(task); haptic.good() }
+    const was = rec.complete
+    if (!finish()) { setNote({ tone: 'info', v: 'Almost there', t: `Finish part${missing.length > 1 ? 's' : ''} ${missing.map((i) => i + 1).join(', ')} to complete the lesson – tap the numbers above.` }); return }
+    if (!was) haptic.good()
+    if (lessonTaskOpen(L.id)) { setNote({ tone: 'info', v: 'Replay one exercise', t: 'You finished this lesson before. To count it for todayâ€™s session, replay any drill, quiz or demo above, then press Complete lesson.' }); return }
     setNote({ tone: 'good', v: 'Lesson complete', t: 'Come back to the drills any time – they are worth repeating.' })
   }
 
@@ -58,7 +70,7 @@ export default function LessonScreen() {
         })}
       </ScrollView>
       <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: space.xl }}>
-        <SectionView key={si} s={s} onDone={() => mark(si)} />
+        <SectionView key={si} s={s} onDone={() => partDone(si)} />
         {note ? <View style={{ paddingHorizontal: space.lg }}><Coach tone={note.tone} verdict={note.v}>{note.t}</Coach></View> : null}
       </ScrollView>
       <ActionBar>
@@ -186,7 +198,7 @@ function FindPart({ s, onDone }: { s: Extract<Section, { type: 'find' }>; onDone
 }
 
 function DrillPart({ s, onDone }: { s: Extract<Section, { type: 'drill' }>; onDone: () => void }) {
-  const c = useTheme(); const S = useProgress()
+  const S = useProgress()
   const user = (s.user === 'w' ? 0 : 1) as 0 | 1; const key = 'drill:' + s.fen
   const gRef = useRef(new Chess(s.fen)); const st = useRef({ count: 0, over: false, run: 0 })
   const [ply, setPly] = useState(0); const tick = () => setPly((n) => n + 1)

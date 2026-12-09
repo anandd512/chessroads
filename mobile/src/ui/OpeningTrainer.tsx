@@ -36,9 +36,9 @@ export function OpeningTrainer({ line, mode, task, label, onMode, onFinish, next
 
 
   useEffect(() => {
-    st.current.alive = true
+    const s = st.current; s.alive = true
     const t = setTimeout(step, mode === 'learn' ? 900 : 500)
-    return () => { st.current.alive = false; clearTimeout(t) }
+    return () => { s.alive = false; clearTimeout(t) }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const exp = () => g.findSan(line.moves[st.current.i][0])
@@ -102,7 +102,7 @@ export function OpeningTrainer({ line, mode, task, label, onMode, onFinish, next
           <Muted style={{ fontSize: 13 }}>{(label ? label + ' · ' : '') + line.group + ' · ' + (user0 ? 'You play White' : 'You play Black')}</Muted>
           <T v="footnote" color={c.brassInk} style={{ fontWeight: '700' }}>{mode === 'learn' ? 'LEARN · arrows show each move' : 'DRILL · play from memory'}</T>
         </View>
-        <Board game={g} ply={ply} orient={user} movable={done ? null : movable} arrows={arrows} onMove={onMove} />
+        <Board game={g} ply={ply} orient={user} movable={done ? null : movable} arrows={arrows} onMove={onMove} showMoves={false} />
         <View style={{ padding: space.lg, gap: space.sm }}>
           <Coach tone={coach.tone} verdict={coach.v}>{coach.t}</Coach>
           <View style={{ backgroundColor: c.surface, borderRadius: 12, padding: space.md, borderWidth: 0.5, borderColor: c.line }} accessible accessibilityLabel={'Moves: ' + played.join(' ')}>

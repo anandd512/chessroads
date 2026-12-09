@@ -10,6 +10,7 @@
 // Run it again after changing content in index.html, then run `node ../tools/validate-content.mjs`.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { Buffer } from 'node:buffer'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
 

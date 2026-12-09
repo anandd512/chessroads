@@ -28,7 +28,7 @@ export default function Welcome() {
       <T v="largeTitle" style={{ marginTop: 4 }}>From club player to strong club player.</T>
       <T v="serif" color={c.muted} style={{ marginTop: space.sm }}>A guided 24-week road. One focused session a day, everything in one place.</T>
       <View style={{ marginVertical: space.xl, alignSelf: 'center', width: '72%', maxWidth: 320 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Board game={DEMO} ply={0} orient={0} movable={null} arrows={[{ from: 0x63, to: 0x43 }]} />
+        <Board game={DEMO} ply={0} orient={0} movable={null} arrows={[{ from: 0x63, to: 0x43 }]} toolbar={false} />
       </View>
       <View style={{ gap: space.lg }}>
         {steps.map(([icon, title, body]) => (

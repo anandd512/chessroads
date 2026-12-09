@@ -65,12 +65,16 @@ export function think(g: Chess, ms: number): Promise<{ move: Move; score: number
 /** Mount once at the root. Renders nothing visible; the WebView only exists after the engine is first needed. */
 export function EngineHost() {
   const [html, setHtml] = useState<string | null>(null)
+  // Bumped on every (re)start so a retry after a failed load remounts the WebView; setting the same html string
+  // again would not re-render, '__loaded__' would never arrive, and the engine would stay unavailable until relaunch.
+  const [gen, setGen] = useState(0)
   const ref = useRef<WebView<object>>(null) // explicit props type: webview 14 defaults to never under RN 0.88 strict types
   useEffect(() => {
     mountHost = async () => {
       try {
         const asset = await Asset.fromModule(require('../../assets/engine/engine.html')).downloadAsync()
-        setHtml(await new File(asset.localUri || asset.uri).text())
+        const text = await new File(asset.localUri || asset.uri).text()
+        setGen((n) => n + 1); setHtml(text)
       } catch (e) { readyReject?.(e as Error) }
     }
     send = (cmd) => ref.current?.injectJavaScript(`window.sfCmd(${JSON.stringify(cmd)});true;`)
@@ -80,6 +84,7 @@ export function EngineHost() {
   return (
     <View style={{ position: 'absolute', width: 1, height: 1, opacity: 0, left: -10, top: -10 }} pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       <WebView<object>
+        key={gen}
         ref={ref}
         source={{ html, baseUrl: '' }}
         originWhitelist={['*']}

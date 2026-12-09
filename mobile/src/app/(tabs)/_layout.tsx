@@ -10,7 +10,10 @@ import { dueReviews, dueLines } from '@/lib/training'
 export default function TabsLayout() {
   const c = useTheme()
   useProgress()
-  const icon = (name: SFSymbol) => ({ color, focused }: { color: ColorValue; focused: boolean }) => <SymbolView name={name} size={22} tintColor={color} weight={focused ? 'semibold' : 'regular'} />
+  const icon = (name: SFSymbol) => {
+    const TabIcon = ({ color, focused }: { color: ColorValue; focused: boolean }) => <SymbolView name={name} size={22} tintColor={color} weight={focused ? 'semibold' : 'regular'} />
+    return TabIcon
+  }
   const lines = dueLines().length, reviews = dueReviews().length
   return (
     <Tabs screenOptions={{
