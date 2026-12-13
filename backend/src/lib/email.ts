@@ -23,14 +23,14 @@ export async function sendSignInCode(email: string, code: string, minutes: numbe
   const poller = await getClient().beginSend({
     senderAddress: sender,
     content: {
-      subject: `${code} is your chessroads sign-in code`,
+      subject: `${code} is your ChessRoads sign-in code`,
       plainText:
-        `Your chessroads sign-in code is ${code}\n\n` +
+        `Your ChessRoads sign-in code is ${code}\n\n` +
         `Enter it in the app to sign in. It expires in ${minutes} minutes and works once.\n\n` +
         `If you didn't ask for this code, you can ignore this email. Nobody can sign in without it.`,
       html:
         `<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#1d2433;max-width:480px">` +
-        `<p style="font-size:15px">Your chessroads sign-in code is</p>` +
+        `<p style="font-size:15px">Your ChessRoads sign-in code is</p>` +
         `<p style="font-size:30px;font-weight:700;letter-spacing:6px;margin:8px 0 16px">${code}</p>` +
         `<p style="font-size:15px">Enter it in the app to sign in. It expires in ${minutes} minutes and works once.</p>` +
         `<p style="color:#5b6577;font-size:13px;margin-top:24px">If you didn't ask for this code, you can ignore this email. Nobody can sign in without it.</p>` +

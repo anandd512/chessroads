@@ -1,7 +1,7 @@
 {
   "name": "chessroads-backend",
   "version": "1.0.0",
-  "description": "Azure Functions backend for chessroads: passwordless sign-in (email code, Google, Microsoft) and progress sync.",
+  "description": "Azure Functions backend for ChessRoads: passwordless sign-in (email code, Google, Microsoft) and progress sync.",
   "private": true,
   "main": "dist/src/functions/*.js",
   "scripts": {

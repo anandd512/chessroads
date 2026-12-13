@@ -35,7 +35,7 @@ app.http('progressPut', {
       throw new HttpError(400, 'json is not valid JSON')
     }
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !('plan' in parsed || 'puz' in parsed)) {
-      throw new HttpError(400, 'That is not chessroads progress')
+      throw new HttpError(400, 'That is not ChessRoads progress')
     }
     const etag = typeof body.etag === 'string' && body.etag ? body.etag : null
     try {

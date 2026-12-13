@@ -3,7 +3,7 @@
 **Date:** 10 Dec 2026
 **Lens:** a product builder and long-time Chess.com member, looking from the outside (no access to Chess.com's internal data)
 **Basis:** the public product, Chess.com's 2026 update posts and its membership pages (sources at the end)
-**Status:** scenarios A, B, C and I (section 7) are built in chessroads 3.4 on the website; see [IMPROVEMENT_LOOP.md](IMPROVEMENT_LOOP.md) for why and how.
+**Status:** scenarios A, B, C and I (section 7) are built in ChessRoads 3.4 on the website; see [IMPROVEMENT_LOOP.md](IMPROVEMENT_LOOP.md) for why and how.
 
 > Figures marked ~ are approximate. Check them against the sources before quoting.
 
@@ -142,11 +142,11 @@ Each scenario describes a moment, what exists today, a next step, and how you'd 
 - **Next step:** goal-based plans ("Break 1400 in 90 days"), student and school pricing, and coaching (A, D and H) as the premium layer.
 - **Signal:** trial-to-membership conversion.
 
-## 7. What this means for chessroads
+## 7. What this means for ChessRoads
 
-chessroads is a training companion, not a place to play. It works alongside wherever people play, and that's usually Chess.com. Its focus is the next loop from section 5: a structured 24-week plan, explanations instead of engine marks, spaced repetition, and drills that prove a skill against Stockfish.
+ChessRoads is a training companion, not a place to play. It works alongside wherever people play, and that's usually Chess.com. Its focus is the next loop from section 5: a structured 24-week plan, explanations instead of engine marks, spaced repetition, and drills that prove a skill against Stockfish.
 
-| Scenario | In chessroads | Where it lives in this repo |
+| Scenario | In ChessRoads | Where it lives in this repo |
 |---|---|---|
 | A, B | **Built (3.4, website).** Import games from Chess.com or Lichess, or paste PGN. Stockfish finds your costliest mistakes, which become puzzles in the review queue, and a diagnosis names your biggest leak. | `index.html`: `fetchGames`, `analyseGame`, `mistakeCat`, `registerMine`, `gamesScreen`; progress in `PR.ig` and `PR.mine` |
 | C | **Built (3.4, website).** Each game is matched against your repertoire; a learned line you leave comes back for drilling, and uncovered sidelines link to the encyclopedia. | `index.html`: `opCheck`, `repSummary` |

@@ -45,7 +45,7 @@ export async function api<T = any>(path: string, { method = 'GET', body, timeout
   if (state.auth) headers.Authorization = 'Bearer ' + state.auth.token
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), timeout); let res: Response
   try { res = await fetch(API_BASE + path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined, signal: ctl.signal }) }
-  catch { throw new ApiError('Can’t reach chessroads right now. Check your connection and try again.', 0) }
+  catch { throw new ApiError('Can’t reach ChessRoads right now. Check your connection and try again.', 0) }
   finally { clearTimeout(t) }
   let data: any = null; try { data = await res.json() } catch { /* empty body */ }
   if (!res.ok) throw new ApiError((data && data.error) || 'Something went wrong. Please try again.', res.status, data || undefined)
@@ -146,7 +146,7 @@ export async function linkDone(r: { user: User; merge?: { token: string; json: s
   const auth = state.auth; if (!auth) return
   if (r.merge) {
     const other = r.merge.json ? migrate(JSON.parse(r.merge.json)) : null
-    const ok = await ask('Merge the two accounts?', `That sign-in method already has its own chessroads account${other && hasProgress(other) ? ' (' + progressSummary(other) + ')' : ''}.\n\nMerging adds its progress to this account and closes the other one. Afterwards, either sign-in opens this account.`, 'Merge accounts')
+    const ok = await ask('Merge the two accounts?', `That sign-in method already has its own ChessRoads account${other && hasProgress(other) ? ' (' + progressSummary(other) + ')' : ''}.\n\nMerging adds its progress to this account and closes the other one. Afterwards, either sign-in opens this account.`, 'Merge accounts')
     if (!ok) { await storeAuth({ token: auth.token, user: r.user }); return }
     try {
       if (other) mergeRemote(other)
@@ -168,7 +168,7 @@ export async function signOutFlow() {
 }
 
 export async function deleteAccountFlow() {
-  if (!(await ask('Delete your account?', `This permanently deletes your account, every way of signing in to it, and the progress saved in it (${progressSummary(PR())}). You can’t undo this.\n\nThe copy on this device stays, so you can keep using chessroads without an account.`, 'Delete account', 'Cancel', { danger: true }))) return
+  if (!(await ask('Delete your account?', `This permanently deletes your account, every way of signing in to it, and the progress saved in it (${progressSummary(PR())}). You can’t undo this.\n\nThe copy on this device stays, so you can keep using ChessRoads without an account.`, 'Delete account', 'Cancel', { danger: true }))) return
   if (timer) { clearTimeout(timer); timer = null } await idle()
   try { await api('/account', { method: 'DELETE' }) } catch (e) { if (!(e instanceof ApiError) || e.status !== 401) { await ask('Couldn’t delete your account', (e as Error).message, 'OK', null); return } }
   dropSession(); delete PR().owner; localSave(); toast('Your account was deleted.')

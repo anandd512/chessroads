@@ -95,13 +95,13 @@ export default function ProgressScreen() {
         <Row icon="square.and.arrow.down" iconColor={c.ink} title="Load progress file" subtitle="Merges with what you have – nothing is lost" onPress={async () => {
           const r = await DocumentPicker.getDocumentAsync({ type: ['application/json', 'public.json', '*/*'], copyToCacheDirectory: true })
           if (r.canceled || !r.assets?.length) return
-          try { await importProgress(r.assets[0].uri); toast('Progress loaded and merged – nothing was lost.') } catch { await ask('Not a progress file', 'That file could not be read as chessroads progress.', 'OK', null) }
+          try { await importProgress(r.assets[0].uri); toast('Progress loaded and merged – nothing was lost.') } catch { await ask('Not a progress file', 'That file could not be read as ChessRoads progress.', 'OK', null) }
         }} />
       </Group>
 
       <SectionTitle>More</SectionTitle>
       <Group>
-        <Row icon="info.circle" iconColor={c.brass} title="About chessroads" subtitle="Credits, licences and source code" onPress={() => router.push('/about')} />
+        <Row icon="info.circle" iconColor={c.brass} title="About ChessRoads" subtitle="Credits, licences and source code" onPress={() => router.push('/about')} />
         <Row icon="hand.raised" iconColor={c.brass} title="Privacy and terms" onPress={() => Linking.openURL(PRIVACY_URL)} />
         <Row title="Reset everything" destructive chevron={false} onPress={async () => {
           if (!(await ask('Erase all progress?', acct.auth ? 'This can’t be undone. It erases your progress on this device, in your account and on every device you sign in on. Export a progress file first if you might want it back.' : 'This can’t be undone, on this device or on devices that sync with it. Export a progress file first if you might want it back.', 'Erase everything', 'Cancel', { danger: true }))) return
@@ -130,7 +130,7 @@ function AccountSection() {
   return (<>
     <Card>
       <T v="headline">{'Signed in as ' + accountLabel(u)}</T>
-      <T v="footnote" color={acct.syncOk ? c.muted : c.bad}>{acct.syncOk ? `Last synced ${relTime(acct.syncAt)}. Progress syncs across every device you sign in on.` : 'Couldn’t reach chessroads. Your progress is safe on this device and will sync automatically when the connection is back.'}</T>
+      <T v="footnote" color={acct.syncOk ? c.muted : c.bad}>{acct.syncOk ? `Last synced ${relTime(acct.syncAt)}. Progress syncs across every device you sign in on.` : 'Couldn’t reach ChessRoads. Your progress is safe on this device and will sync automatically when the connection is back.'}</T>
       <View style={{ flexDirection: 'row', gap: space.sm, marginTop: 4 }}>
         <Button small title={syncing ? 'Syncing…' : 'Sync now'} loading={syncing} onPress={async () => { setSyncing(true); await flushCloud(); await syncNow(); setSyncing(false) }} />
         <Button small title="Sign out" onPress={signOutFlow} />

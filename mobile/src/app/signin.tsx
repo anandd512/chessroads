@@ -68,7 +68,7 @@ export default function SignIn() {
             autoCapitalize="none" autoCorrect={false} returnKeyType="send" onSubmitEditing={send} accessibilityLabel="Email address" style={input} autoFocus />
           <Button kind="primary" full title={link ? 'Email me a code' : 'Email me a sign-in code'} loading={busy} onPress={send} disabled={!!cfg && !cfg.email} />
         </>) : (<>
-          <Muted>{`We sent a 6-digit code to ${email.trim()} from “chessroads”. It expires in ${expires} minutes. If it isn’t there in a minute, check your spam or junk folder.`}</Muted>
+          <Muted>{`We sent a 6-digit code to ${email.trim()} from “ChessRoads”. It expires in ${expires} minutes. If it isn’t there in a minute, check your spam or junk folder.`}</Muted>
           <TextInput ref={codeRef} value={code} onChangeText={(v) => { const d = v.replace(/\D/g, '').slice(0, 6); setCode(d); if (d.length === 6) verify(d) }}
             keyboardType="number-pad" textContentType="oneTimeCode" autoComplete="one-time-code" maxLength={6} placeholder="••••••" placeholderTextColor={c.muted} accessibilityLabel="6-digit code"
             style={[input, { fontSize: 28, letterSpacing: 12, textAlign: 'center', fontFamily: font.sansBold, fontVariant: ['tabular-nums'] }]} />

@@ -15,7 +15,7 @@ export default function Game() {
     ['Play', `One ${tc} rapid game, with full attention.`],
     ['Every move', 'What did your opponent’s move change? Checks, captures, threats for both sides. Blunder-check before you move.'],
     ['Review without the engine', '10 minutes: where did the evaluation change? Where did you leave your opening prep?'],
-    ['Then import it', 'chessroads checks it with Stockfish, adds your mistakes to your review queue and compares your opening with your repertoire. Importing a game played today completes this task.'],
+    ['Then import it', 'ChessRoads checks it with Stockfish, adds your mistakes to your review queue and compares your opening with your repertoire. Importing a game played today completes this task.'],
   ]
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>

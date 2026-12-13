@@ -20,7 +20,7 @@ app.http('authConfig', {
 })
 
 // POST /auth/oidc { provider, idToken, nonce } exchanges a Google or Microsoft ID token
-// (obtained by the browser through the provider's sign-in page) for a chessroads session.
+// (obtained by the browser through the provider's sign-in page) for a ChessRoads session.
 app.http('authOidc', {
   methods: ['POST'],
   authLevel: 'anonymous',

@@ -26,7 +26,7 @@ export default function Welcome() {
   ]
   return (
     <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ paddingTop: ins.top + space.xl, paddingBottom: ins.bottom + space.xl, paddingHorizontal: space.xl }}>
-      <T v="overline" color={c.brassInk}>chessroads</T>
+      <T v="overline" color={c.brassInk}>ChessRoads</T>
       <T v="largeTitle" style={{ marginTop: 4 }}>From club player to strong club player.</T>
       <T v="serif" color={c.muted} style={{ marginTop: space.sm }}>Three guided 24-week roads: to 1600, 2000 and 2400. One focused session a day, everything in one place.</T>
       <View style={{ marginVertical: space.xl, alignSelf: 'center', width: '72%', maxWidth: 320 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -57,7 +57,7 @@ export default function Welcome() {
       </View>
       {road ? <Muted style={{ marginTop: space.md }}>{`You’ll start on ${road.name}: ${road.desc}`}</Muted> : null}
       <Button kind="primary" full title={road ? `Start ${road.name}` : 'Skip and start'} onPress={done} style={{ marginTop: space.xl }} />
-      <Button kind="plain" title="Already use chessroads? Sign in" onPress={() => { track('signin_prompt_welcome'); done(); setTimeout(() => router.push('/signin'), 400) }} style={{ marginTop: space.sm }} />
+      <Button kind="plain" title="Already use ChessRoads? Sign in" onPress={() => { track('signin_prompt_welcome'); done(); setTimeout(() => router.push('/signin'), 400) }} style={{ marginTop: space.sm }} />
     </ScrollView>
   )
 }

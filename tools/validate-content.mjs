@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Content check for chessroads. Replays every repertoire line, trap, alternative move, lesson position,
+// Content check for ChessRoads. Replays every repertoire line, trap, alternative move, lesson position,
 // puzzle and encyclopedia line with the app's own chess code, and checks the references in each road's 24-week plan.
 //
 //   node tools/validate-content.mjs

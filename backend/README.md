@@ -1,6 +1,6 @@
-# chessroads backend
+# ChessRoads backend
 
-Azure Functions backend for chessroads' optional accounts. It provides passwordless sign-in (Microsoft, or a one-time code sent by email; Google is supported but switched off) and keeps each user's progress so it syncs across devices. The site itself is still a static page on GitHub Pages. With no backend configured, the page hides every account feature and works exactly as before.
+Azure Functions backend for ChessRoads' optional accounts. It provides passwordless sign-in (Microsoft, or a one-time code sent by email; Google is supported but switched off) and keeps each user's progress so it syncs across devices. The site itself is still a static page on GitHub Pages. With no backend configured, the page hides every account feature and works exactly as before.
 
 It runs on Cosmos DB serverless and a Flex Consumption Functions plan (Node 24), both inside Azure's free allowances at this scale. It also uses Blob Storage, Key Vault for secrets, and Azure Communication Services (ACS) Email on its free Azure Managed Domain.
 
@@ -19,7 +19,7 @@ Every method gives the same thing: a session token (HS256, 90 days). The page st
 - **Google:** only when the token has `email_verified: true`.
 - **Microsoft:** always for personal accounts. For work and school accounts, only when the optional `xms_edov` claim is true, because organisations can set unverified addresses. Without it, the Microsoft account still works but isn't linked by email.
 
-**Adding and removing sign-in methods.** A signed-in person can add another email address or Microsoft account (`/api/account/link…`) and remove any method except the last one. If the added method already has its own chessroads account, the reply includes that account's progress and a 15-minute merge token. The page merges the progress and saves it, then calls `/api/account/merge`, which moves the other account's identities over and deletes it. So nothing is deleted before its progress is safely saved.
+**Adding and removing sign-in methods.** A signed-in person can add another email address or Microsoft account (`/api/account/link…`) and remove any method except the last one. If the added method already has its own ChessRoads account, the reply includes that account's progress and a 15-minute merge token. The page merges the progress and saves it, then calls `/api/account/merge`, which moves the other account's identities over and deletes it. So nothing is deleted before its progress is safely saved.
 
 **Abuse limits on email codes** (`src/lib/emailCodes.ts`):
 
@@ -127,11 +127,11 @@ Re-running step 2 is safe. The template computes the sender address itself, and 
 
 ### Custom email domain (recommended; needs DNS access)
 
-The free managed domain sends from `DoNotReply@<guid>.azurecomm.net` (display name "chessroads"). ACS caps it at about 5 emails a minute and 10 an hour across the whole subscription, a cap Artha shares, and Microsoft won't raise it. A verified custom domain starts at 30 a minute and 100 an hour, can be raised, and looks less like spam.
+The free managed domain sends from `DoNotReply@<guid>.azurecomm.net` (display name "ChessRoads"). ACS caps it at about 5 emails a minute and 10 an hour across the whole subscription, a cap Artha shares, and Microsoft won't raise it. A verified custom domain starts at 30 a minute and 100 an hour, can be raised, and looks less like spam.
 
 1. In the Azure portal, open **chessroadsad-email › Provision domains › Add domain › Custom domain**, and add a subdomain such as `mail.<your-domain>`. A subdomain keeps your main domain's email records untouched.
 2. At your DNS provider, add the TXT record it shows, then click **Verify**. Do the same for the SPF (TXT) and the two DKIM (CNAME) records.
-3. On the domain, add a sender username such as `signin` with display name `chessroads`.
+3. On the domain, add a sender username such as `signin` with display name `ChessRoads`.
 4. Under **chessroadsad-acs › Domains**, connect the new domain.
 5. Redeploy with `--parameters namePrefix=chessroadsad emailSenderAddress=signin@mail.<your-domain>`.
 6. If 100 an hour isn't enough, open an Azure support request of type *Azure Communication Services Email: Sending Limits*.
@@ -152,8 +152,8 @@ The live deployment doesn't use Google sign-in. The button stays hidden while `G
 |---|---|
 | Resource group | `chessroads-rg` (Central India) |
 | API | `https://chessroadsad-api.azurewebsites.net/api` (Flex Consumption, Node 24) |
-| Microsoft app registration | `chessroads`, client ID `1cbf15f9-5411-48bd-b5fc-f35349b32915`. Personal and work/school accounts, `email` and `xms_edov` optional claims, logo, home page, privacy and terms URLs. Publisher not yet verified |
-| Email sender | `DoNotReply@53162552-480a-4b16-8769-9d6b36b012f6.azurecomm.net`, display name "chessroads" (managed domain) |
+| Microsoft app registration | `ChessRoads`, client ID `1cbf15f9-5411-48bd-b5fc-f35349b32915`. Personal and work/school accounts, `email` and `xms_edov` optional claims, logo, home page, privacy and terms URLs. Publisher not yet verified |
+| Email sender | `DoNotReply@53162552-480a-4b16-8769-9d6b36b012f6.azurecomm.net`, display name "ChessRoads" (managed domain) |
 | Google | Not enabled |
 
 ### Cost

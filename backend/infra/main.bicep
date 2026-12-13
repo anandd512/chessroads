@@ -1,4 +1,4 @@
-// chessroads backend: passwordless sign-in and progress sync on low-cost Azure services.
+// ChessRoads backend: passwordless sign-in and progress sync on low-cost Azure services.
 // Cosmos DB serverless and a Flex Consumption Functions plan (both inside Azure's free
 // allowances at this scale), Blob Storage, Key Vault for secrets, and Azure
 // Communication Services Email for sign-in codes.
@@ -27,7 +27,7 @@ param allowedOrigins array = [
 @description('Google OAuth client ID (public). Leave empty to hide the Google button.')
 param googleClientId string = ''
 
-@description('Microsoft Entra application (client) ID (public). Empty hides the Microsoft button. Default: the live "chessroads" app registration.')
+@description('Microsoft Entra application (client) ID (public). Empty hides the Microsoft button. Default: the live "ChessRoads" app registration.')
 param microsoftClientId string = '1cbf15f9-5411-48bd-b5fc-f35349b32915'
 
 @description('Sender for code emails. Empty uses the free managed domain (DoNotReply@<guid>.azurecomm.net); set it once a custom domain is verified (see README).')
@@ -125,11 +125,11 @@ resource emailDomain 'Microsoft.Communication/emailServices/domains@2023-04-01' 
   properties: { domainManagement: 'AzureManaged' }
 }
 
-// The sender's display name, so code emails arrive from "chessroads" rather than "DoNotReply".
+// The sender's display name, so code emails arrive from "ChessRoads" rather than "DoNotReply".
 resource senderUsername 'Microsoft.Communication/emailServices/domains/senderUsernames@2023-04-01' = {
   parent: emailDomain
   name: 'donotreply'
-  properties: { username: 'DoNotReply', displayName: 'chessroads' }
+  properties: { username: 'DoNotReply', displayName: 'ChessRoads' }
 }
 
 resource communicationService 'Microsoft.Communication/communicationServices@2023-04-01' = {

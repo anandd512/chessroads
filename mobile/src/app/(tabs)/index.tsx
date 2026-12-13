@@ -56,7 +56,7 @@ export default function Today() {
 
       {nudge ? (
         <Card accent style={{ marginBottom: space.lg }}>
-          <T v="headline">Use chessroads on all your devices</T>
+          <T v="headline">Use ChessRoads on all your devices</T>
           <Muted>{`Your progress (${progressSummary(S)}) lives only on this device. Sign in to keep it in your account and carry on from the website or another device. No password needed.`}</Muted>
           <View style={{ flexDirection: 'row', gap: space.sm, marginTop: 4 }}>
             <Button small kind="primary" title="Sign in to sync" onPress={() => { track('signin_prompt_home'); router.push('/signin') }} />

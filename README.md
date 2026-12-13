@@ -1,4 +1,4 @@
-# chessroads
+# ChessRoads
 
 **Three guided roads, to 1600, 2000 and 2400: one focused chess session a day, 24 weeks per road, everything in one place.**
 
@@ -6,11 +6,11 @@
 
 ---
 
-## Why chessroads
+## Why ChessRoads
 
 Most improving players don't lack chess material. They lack a **plan**. They bounce between random puzzles, opening videos and blitz games, and their rating stalls.
 
-chessroads replaces that with a simple daily habit. Open it, do today's session (about 30 minutes), and the plan moves on. Each session mixes the things that actually move a rating:
+ChessRoads replaces that with a simple daily habit. Open it, do today's session (about 30 minutes), and the plan moves on. Each session mixes the things that actually move a rating:
 
 - **Tactics:** pattern recognition, trained theme by theme.
 - **An opening repertoire:** learned through ideas, not memorisation.
@@ -83,7 +83,7 @@ Each week has seven sessions, done in order whenever you sit down:
 | Session | What you do |
 |---|---|
 | 1, 3, 5 | Tactics (the week's theme plus rated puzzles) and a study task: an opening line, a drill or a lesson |
-| 2, 4 | Play one 10+5 rapid game online (15+10 on the Road to 2400), then import it: chessroads analyses it, adds your mistakes to your review queue and checks your opening |
+| 2, 4 | Play one 10+5 rapid game online (15+10 on the Road to 2400), then import it: ChessRoads analyses it, adds your mistakes to your review queue and checks your opening |
 | 6 | One longer 15+10 game (30+0 on the Road to 2400) and review |
 | 7 | Review: missed puzzles, due opening lines, and recognising openings |
 
@@ -99,7 +99,7 @@ Players rated roughly **1000–2200** online who want structure and steady progr
 2. Pick your rating on the welcome card and press **Got it**. It sets your starting puzzle level and your road; you can switch roads any time from **Courses** at the bottom of Today.
 3. Do today's session. Come back tomorrow for the next one.
 
-**Your progress** is saved automatically in the browser you use. To use it on several devices, open **Progress › Account › Sign in** and choose Microsoft or your email. With email, you type in a 6-digit code we send you; there is no password. Progress on each device is merged into your account, so nothing completed is lost. The same page shows when you last synced and every way you can sign in. You can add another email address or Microsoft account, download your data, sign out (and clear a shared computer) or delete your account. If you sign in on a browser that already has someone else's progress, chessroads asks before combining anything.
+**Your progress** is saved automatically in the browser you use. To use it on several devices, open **Progress › Account › Sign in** and choose Microsoft or your email. With email, you type in a 6-digit code we send you; there is no password. Progress on each device is merged into your account, so nothing completed is lost. The same page shows when you last synced and every way you can sign in. You can add another email address or Microsoft account, download your data, sign out (and clear a shared computer) or delete your account. If you sign in on a browser that already has someone else's progress, ChessRoads asks before combining anything.
 
 Without an account, use **Progress › Backup › Export progress** to keep a copy, then **Load progress file** on another device. Loading merges progress too.
 
@@ -107,7 +107,7 @@ Without an account, use **Progress › Backup › Export progress** to keep a co
 
 ## For developers
 
-chessroads is a single static page with no build step. Accounts and sync are optional and come from a small Azure Functions backend in `backend/`. With no backend configured, the page hides every account feature.
+ChessRoads is a single static page with no build step. Accounts and sync are optional and come from a small Azure Functions backend in `backend/`. With no backend configured, the page hides every account feature.
 
 ```
 index.html                  The whole app: styles, chess rules, UI and all content
@@ -119,8 +119,8 @@ backend/                    Azure Functions: passwordless sign-in and progress s
 mobile/                     The iPhone and iPad app (Expo). Same content, engine, progress format and account (see mobile/README.md)
 .nojekyll                   Tells GitHub Pages to serve the files as they are
 PRODUCT_REVIEW.md           Product and UX review
-CHESSCOM_ANALYSIS.md        A product study of Chess.com and the opportunities that fit chessroads
-IMPROVEMENT_LOOP.md         Why chessroads imports your games, checks your repertoire and measures checkpoints, and how
+CHESSCOM_ANALYSIS.md        A product study of Chess.com and the opportunities that fit ChessRoads
+IMPROVEMENT_LOOP.md         Why ChessRoads imports your games, checks your repertoire and measures checkpoints, and how
 ```
 
 **Run locally:** serve the folder with any static web server, for example `npx serve` or `python -m http.server`, and open the address it prints. Opening `index.html` straight from disk works for everything except the engine features, because browsers don't start engine workers from local files.

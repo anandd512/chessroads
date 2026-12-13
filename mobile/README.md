@@ -1,6 +1,6 @@
-# chessroads for iPhone and iPad
+# ChessRoads for iPhone and iPad
 
-The native app for chessroads: the same three 24-week roads, content, engine and account as the website, built with Expo (SDK 58, React Native 0.88, React 19.3, TypeScript, Expo Router).
+The native app for ChessRoads: the same three 24-week roads, content, engine and account as the website, built with Expo (SDK 58, React Native 0.88, React 19.3, TypeScript, Expo Router).
 
 ## What's the same as the website, and why
 
@@ -29,7 +29,7 @@ Consistency with the website and the backend is a hard requirement, because both
 - **Pieces** use a bundled font (Noto Sans Symbols 2), so they never fall back to emoji or platform glyphs (review §5.6). White pieces are layered fill plus outline, because React Native has no text stroke.
 - **Brand.** The website's palette, light and dark, with Bricolage Grotesque for the UI and Literata for coaching prose. Colour is never the only signal: verdicts always have a heading and an icon.
 - **Native patterns.** iOS alerts for confirmations, a form sheet for sign-in with one-time-code autofill from Mail, the share sheet for export and data download, the Files picker for import, and the Keychain for the session token.
-- **Onboarding** is one screen: what the app is, how a session works, your rating (sets the starting puzzle level, like the web's welcome card), and "Already use chessroads? Sign in".
+- **Onboarding** is one screen: what the app is, how a session works, your rating (sets the starting puzzle level, like the web's welcome card), and "Already use ChessRoads? Sign in".
 - **Progress** adds a "Train your weakest" list: the 5 worst themes with at least 5 attempts, from review §5.5.
 - **Left out on purpose:** the "Coming soon" course picker (review P3) and the sound toggle. Haptics replace sound and are a device-only setting. The synced `set.sound` value is kept untouched for the website.
 
@@ -37,7 +37,7 @@ Consistency with the website and the backend is a hard requirement, because both
 
 Email codes work today with no setup. Microsoft is built into the backend, but switching it on in the app needs two things first:
 
-1. **An Entra redirect URI for the app.** In the `chessroads` app registration, add **Mobile and desktop applications** with a redirect such as `chessroads://auth`. The web flow's implicit `id_token` redirect doesn't apply to apps. Use the authorization code flow with PKCE (`expo-auth-session`) and send the resulting `id_token` plus nonce to `/api/auth/oidc`, unchanged.
+1. **An Entra redirect URI for the app.** In the `ChessRoads` app registration, add **Mobile and desktop applications** with a redirect such as `chessroads://auth`. The web flow's implicit `id_token` redirect doesn't apply to apps. Use the authorization code flow with PKCE (`expo-auth-session`) and send the resulting `id_token` plus nonce to `/api/auth/oidc`, unchanged.
 2. **App Store guideline 4.8.** An app that offers a third-party login such as Microsoft must also offer an equivalent privacy-focused option. In practice that means Sign in with Apple, which needs a `verifyApple` in `backend/src/lib/idp.ts` and an `apple:<sub>` identity type.
 
 Until then, `extra.microsoftSignIn` in `app.json` stays `false`. People who signed up on the web with Microsoft and a personal account can still sign in here with an emailed code to the same address: identities are linked by verified email.

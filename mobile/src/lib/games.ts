@@ -171,7 +171,7 @@ const CK = {
     return { st: ok === list.length ? 'pass' : 'todo', d: `${ok} of ${list.length} ${label} passed`, act: miss ? ['Open the lesson', () => router.push({ pathname: '/lesson/[id]', params: { id: miss[0] } })] : null }
   },
   rapid: (target: number) => (): CpStatus => {
-    const R = rapidNow(); if (!R) return { st: 'need', d: 'Import your games so chessroads can see your rapid rating.', act: ACT_IMPORT }
+    const R = rapidNow(); if (!R) return { st: 'need', d: 'Import your games so ChessRoads can see your rapid rating.', act: ACT_IMPORT }
     return { st: R.r >= target ? 'pass' : 'todo', d: `Latest rapid rating on ${SITE[R.site]}: ${R.r}. Target ${target}${R.site === 'lichess' ? ' (Lichess ratings run higher than Chess.com’s)' : ''}.`, act: ['Open your games', () => router.push('/games')] }
   },
   puzzle: (target: number) => (): CpStatus => { const S = PR(); if ((S.rcount || 0) < 10) return { st: 'todo', d: 'Play 10 rated puzzles to get a puzzle rating.', act: ACT_RATED }; const r = Math.round(S.rating); return { st: r >= target ? 'pass' : 'todo', d: `Puzzle rating ${r}. Target ${target}.`, act: ACT_RATED } },

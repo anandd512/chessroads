@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "chessroads",
+    "name": "ChessRoads",
     "slug": "chessroads",
     "version": "1.0.0",
     "scheme": "chessroads",
@@ -11,7 +11,7 @@
       "bundleIdentifier": "io.github.anandd512.chessroads",
       "supportsTablet": true,
       "config": { "usesNonExemptEncryption": false },
-      "infoPlist": { "CFBundleDisplayName": "chessroads" }
+      "infoPlist": { "CFBundleDisplayName": "ChessRoads" }
     },
     "android": { "package": "io.github.anandd512.chessroads" },
     "plugins": [
