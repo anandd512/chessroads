@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Content check for chessroads. Replays every repertoire line, trap, alternative move, lesson position,
-// puzzle and encyclopedia line with the app's own chess code, and checks the 24-week plan's references.
+// puzzle and encyclopedia line with the app's own chess code, and checks the references in each road's 24-week plan.
 //
 //   node tools/validate-content.mjs
 //
@@ -20,13 +20,14 @@ if (!dataMatch || !coreMatch || !appMatch) { console.error('Could not find the d
 const d = JSON.parse(dataMatch[1]);
 const ctx = {};
 vm.createContext(ctx);
-vm.runInContext(coreMatch[1] + '\n' + appMatch[1] + '\n;globalThis.__x={Chess,THEMES,OPENING_SETS,OPENING_NAMES,PLAN,FEAT_IDEAS,typeOf};', ctx);
-const { Chess, THEMES, OPENING_SETS, OPENING_NAMES, PLAN, FEAT_IDEAS } = ctx.__x;
+vm.runInContext(coreMatch[1] + '\n' + appMatch[1] + '\n;globalThis.__x={Chess,THEMES,OPENING_SETS,OPENING_NAMES,PLANS,COURSES,FEAT_IDEAS,typeOf};', ctx);
+const { Chess, THEMES, OPENING_SETS, OPENING_NAMES, PLANS, COURSES, FEAT_IDEAS } = ctx.__x;
 
 const errors = [], warnings = [];
 const err = (...a) => errors.push(a.join(' ')), warn = (...a) => warnings.push(a.join(' '));
 const LINES = {}; [...d.openings, ...d.traps].forEach(l => LINES[l.id] = l);
-const LESSONS = {}; [...d.mid, ...d.end].forEach(l => LESSONS[l.id] = l);
+const ALL_LESSONS = [...d.basics, ...d.mid, ...d.end];
+const LESSONS = {}; ALL_LESSONS.forEach(l => { if (LESSONS[l.id]) err('LESSON', 'duplicate id', l.id); LESSONS[l.id] = l; });
 const replay = (moves, fen) => { const g = new Chess(fen); for (let i = 0; i < moves.length; i++) { const m = g.findSan(moves[i]); if (!m) return { g, bad: i }; g.make(m); } return { g, bad: -1 }; };
 
 // Repertoire lines and traps
@@ -47,17 +48,29 @@ for (const [id, arr] of Object.entries(d.alts)) {
     for (const a of alts) { if (!r.g.findSan(a)) err('ALT', id, 'illegal alternative', a, 'at ply', i + 1); }
   }
 }
-// Plan references and scheduling (mirrors buildSession in index.html)
-const scheduled = new Set();
-PLAN.forEach((w, wi) => {
-  for (const s of w.sets) if (!d.puzzles[s] || !THEMES[s]) err('PLAN', 'week', wi + 1, 'unknown tactics set', s);
-  for (const [t, r] of w.study) { if ((t === 'line' || t === 'drill') && !LINES[r]) err('PLAN', 'week', wi + 1, 'unknown line', r); if (t === 'lesson' && !LESSONS[r]) err('PLAN', 'week', wi + 1, 'unknown lesson', r); }
-  for (const td of [0, 1, 2]) { if (!w.sets.length) continue; if (w.sets.length > 3) w.sets.forEach((s, k) => { if (k % 3 === td) scheduled.add(s); }); else scheduled.add(w.sets[(td + wi) % w.sets.length]); }
-});
-for (const w of PLAN) for (const s of w.sets) if (!scheduled.has(s)) err('PLAN', 'theme never scheduled in a session:', s);
-for (const k of Object.keys(THEMES)) if (!PLAN.some(w => w.sets.includes(k))) warn('PLAN', 'theme not used by the 24-week plan:', k);
+// Plan references and scheduling for every road (mirrors buildSession in index.html)
+const STUDY = new Set(['line', 'drill', 'lesson', 'traps', 'name', 'due', 'calc']);
+for (const C of COURSES) if (!PLANS[C.id]) err('PLAN', 'course without a plan:', C.id);
+for (const [cid, PLAN] of Object.entries(PLANS)) {
+  const tag = 'Road to ' + cid;
+  if (PLAN.length !== 24) err('PLAN', tag, 'has', PLAN.length, 'weeks, expected 24');
+  const scheduled = new Set();
+  PLAN.forEach((w, wi) => {
+    if (!w.title || !w.cp) err('PLAN', tag, 'week', wi + 1, 'needs a title and a checkpoint');
+    for (const s of w.sets) if (!d.puzzles[s] || !THEMES[s]) err('PLAN', tag, 'week', wi + 1, 'unknown tactics set', s);
+    for (const [t, r] of w.study) {
+      if (!STUDY.has(t)) err('PLAN', tag, 'week', wi + 1, 'unknown study task', t);
+      if ((t === 'line' || t === 'drill') && !LINES[r]) err('PLAN', tag, 'week', wi + 1, 'unknown line', r);
+      if (t === 'lesson' && !LESSONS[r]) err('PLAN', tag, 'week', wi + 1, 'unknown lesson', r);
+    }
+    for (const td of [0, 1, 2]) { if (!w.sets.length) continue; if (w.sets.length > 3) w.sets.forEach((s, k) => { if (k % 3 === td) scheduled.add(s); }); else scheduled.add(w.sets[(td + wi) % w.sets.length]); }
+  });
+  for (const w of PLAN) for (const s of w.sets) if (!scheduled.has(s)) err('PLAN', tag, 'theme never scheduled in a session:', s);
+}
+for (const k of Object.keys(THEMES)) if (!Object.values(PLANS).some(P => P.some(w => w.sets.includes(k)))) warn('PLAN', 'theme not used by any road:', k);
+for (const L of ALL_LESSONS) if (!Object.values(PLANS).some(P => P.some(w => w.study.some(([t, r]) => t === 'lesson' && r === L.id)))) warn('PLAN', 'lesson not used by any road:', L.id);
 // Lessons
-for (const L of [...d.mid, ...d.end]) L.sections.forEach((s, si) => {
+for (const L of ALL_LESSONS) L.sections.forEach((s, si) => {
   const tag = `${L.id} part ${si + 1} (${s.type})`;
   const start = () => { const r = replay(s.start ? s.start.split(' ') : [], s.fen || undefined); if (r.bad >= 0) { err('LESSON', tag, 'illegal start move'); return null; } return r.g; };
   if (s.type === 'quiz') { if (!(s.correct >= 0 && s.correct < s.options.length)) err('LESSON', tag, 'correct answer index out of range'); }

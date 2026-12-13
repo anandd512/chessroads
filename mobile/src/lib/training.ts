@@ -2,7 +2,7 @@
 // must match the website exactly, because both edit the same synced progress document.
 import { DAY, MAX_CARRY, Task, CarryTask } from './progress'
 import { PR, save } from './store'
-import { PLAN, SETS, PUZ, THEMES, LINES, LESSONS, Line, Puzzle, SESSIONS, eco, ecoId, OPENINGS } from './content'
+import { PLANS, COURSES, Course, Week, SETS, PUZ, THEMES, LINES, LESSONS, Line, Puzzle, SESSIONS, eco, ecoId, OPENINGS } from './content'
 
 // ---- puzzle rating ----
 export function ratingText() { const p = PR(); return p.rcount ? String(Math.round(p.rating)) + (p.rcount < 10 ? '?' : '') : '–' }
@@ -67,27 +67,42 @@ export function finishLine(line: Line, mode: 'learn' | 'drill', mistakes: number
 export const repertoireMastered = () => OPENINGS.filter((l) => lineMastery(l.id) >= 3).length
 
 // ---- plan and sessions ----
+/** The road you are on. Each course has its own 24-week plan; PR().plan and PR().cp hold your place in it. */
+export function course(): Course { const id = PR().course; return COURSES.find((c) => c.id === id) || COURSES[1] }
+export function curPlan(): Week[] { return PLANS[course().id] }
+export function hasPlanProgress() { const S = PR(); return S.plan.idx > 0 || Object.values(S.shelf).some((k) => k.plan.idx > 0) }
+/** Switching roads parks your place (plan and checkpoints) on the shelf, so you can come back to it later. Same as the website. */
+export function switchCourse(id: string) {
+  const S = PR(); if (id === S.course || !PLANS[id]) return
+  S.shelf[S.course!] = { plan: S.plan, cp: S.cp }; const k = S.shelf[id]; delete S.shelf[id]
+  S.plan = k ? k.plan : { idx: 0, tasks: {}, carry: [], log: [] }; S.cp = k ? k.cp : {}; S.course = id; S.setAt = Date.now(); save()
+}
+/** Road to 2400 starts theme sets at its themeMin rating: a set continues from there unless you are already past it. */
+export function themeFloor(t: Pick<Task, 'ref' | 'min'>) {
+  if (!t.min) return; const S = PR(); const L = SETS[t.ref!] || [], i = L.findIndex((p) => p[3] >= t.min!)
+  if (i > 0 && (S.setPos[t.ref!] || 0) < i) { S.setPos[t.ref!] = i; save() }
+}
 const DAYS: [string, string][] = [['train', 'Tactics + study'], ['game', 'Game + review'], ['train', 'Tactics + study'], ['game', 'Game + review'], ['train', 'Tactics + study'], ['long', 'Long game + review'], ['review', 'Review + study']]
 
 function studyFor(wi: number, slot: number): [string, string] {
-  const st = PLAN[wi].study; if (slot < st.length) return st[slot]
+  const st = curPlan()[wi].study; if (slot < st.length) return st[slot]
   const ln = st.find((x) => x[0] === 'line'); return ln ? ['drill', ln[1]] : ['due', '']
 }
 
 export interface Session { idx: number; wi: number; di: number; kind: string; title: string; tasks: Task[] }
 
 function buildSession(idx: number): Session {
-  const wi = Math.floor(idx / 7), di = idx % 7; const wk = PLAN[wi]; const kind = DAYS[di][0]; const T: Omit<Task, 'key'>[] = []
-  const slot = [0, null, 1, null, 2, null, 3][di]; const sets = wk.sets.length ? wk.sets : null
+  const wi = Math.floor(idx / 7), di = idx % 7; const wk = curPlan()[wi]; const kind = DAYS[di][0]; const T: Omit<Task, 'key'>[] = []
+  const slot = [0, null, 1, null, 2, null, 3][di]; const sets = wk.sets.length ? wk.sets : null; const C = course(), min = C.themeMin
   if (kind === 'train') {
     const td = (di / 2) | 0
-    if (sets && sets.length > 3) sets.forEach((s, k) => { if (k % 3 === td) T.push({ k: 'theme', ref: s, n: 3 }) })
-    else if (sets) T.push({ k: 'theme', ref: sets[(td + wi) % sets.length], n: 8 })
+    if (sets && sets.length > 3) sets.forEach((s, k) => { if (k % 3 === td) T.push(min ? { k: 'theme', ref: s, n: 3, min } : { k: 'theme', ref: s, n: 3 }) })
+    else if (sets) { const s = sets[(td + wi) % sets.length]; T.push(min ? { k: 'theme', ref: s, n: 8, min } : { k: 'theme', ref: s, n: 8 }) }
     T.push({ k: 'rated', n: sets ? 10 : 18 })
   }
-  if (kind === 'game' || kind === 'long') T.push({ k: 'game', tc: kind === 'long' ? '15+10' : '10+5' })
+  if (kind === 'game' || kind === 'long') T.push({ k: 'game', tc: C.tc[kind === 'long' ? 1 : 0] })
   if (kind === 'review') T.push({ k: 'review', n: 10 })
-  if (slot !== null) { const [t, r] = studyFor(wi, slot); const o: Omit<Task, 'key'> = { k: t, ref: r, study: true }; if (t === 'traps') o.n = 4; T.push(o) }
+  if (slot !== null) { const [t, r] = studyFor(wi, slot); const o: Omit<Task, 'key'> = { k: t, ref: r, study: true }; if (t === 'traps') o.n = 4; if (t === 'calc') o.n = 6; T.push(o) }
   if (kind === 'review') T.push({ k: 'eco', n: 3 })
   return { idx, wi, di, kind, title: DAYS[di][1], tasks: T as Task[] }
 }
@@ -121,7 +136,8 @@ export function taskLabel(t: Pick<Task, 'k' | 'ref' | 'n' | 'tc'>): [string, str
     case 'game': return [`Play one ${t.tc} rapid game, then review it`, 'Find your mistake before checking the engine']
     case 'line': return ['Learn: ' + LINES[t.ref!].title, LINES[t.ref!].group]
     case 'drill': return ['Drill from memory: ' + LINES[t.ref!].title, LINES[t.ref!].group]
-    case 'lesson': return [LESSONS[t.ref!].title, t.ref!.startsWith('mg') ? 'Middlegame lesson' : 'Endgame lesson']
+    case 'lesson': return [LESSONS[t.ref!].title, t.ref!.startsWith('fd') ? 'Foundations lesson' : t.ref!.startsWith('mg') ? 'Middlegame lesson' : 'Endgame lesson']
+    case 'calc': return [`Calculation: ${t.n} rated puzzles`, 'Play the whole line, replies included, before it is checked']
     case 'traps': return ['Opening traps: play through 4', 'Spring them, and avoid falling for them']
     case 'name': return ['Name that opening: 10 questions', 'Recognise what your opponents play']
     case 'due': return ['Repertoire review: drill lines that are due', 'Spaced repetition keeps them fresh']
@@ -132,7 +148,7 @@ export function taskLabel(t: Pick<Task, 'k' | 'ref' | 'n' | 'tc'>): [string, str
 /** Short kind label + SF Symbol for the task list. */
 export function taskKind(k: string): [string, string] {
   switch (k) {
-    case 'theme': case 'rated': return ['Tactics', 'bolt.fill']
+    case 'theme': case 'rated': case 'calc': return ['Tactics', 'bolt.fill']
     case 'review': return ['Review', 'arrow.counterclockwise']
     case 'game': return ['Game', 'clock.fill']
     case 'line': case 'drill': case 'due': case 'traps': case 'name': case 'eco': return ['Openings', 'book.fill']
@@ -157,7 +173,7 @@ export function endSession(force: boolean): Summary {
     tasks: s.tasks.map((t) => [taskLabel(t)[0], taskDone(t), !!t.study && carriedKey.has(t.k + ':' + (t.ref || ''))]),
     puz: S.plan.sPuz || 0, ok: S.plan.sOk || 0, dr, allDone: s.tasks.every(taskDone),
   }
-  s.tasks.forEach((t) => { if (taskDone(t)) S.doneTasks[`w${s.wi + 1}d${s.di + 1}:${t.k}:${t.ref || ''}`] = Date.now() })
+  s.tasks.forEach((t) => { if (taskDone(t)) S.doneTasks[`${S.course === '2000' ? '' : 'c' + S.course + ':'}w${s.wi + 1}d${s.di + 1}:${t.k}:${t.ref || ''}`] = Date.now() })
   S.plan.log.push({ idx: s.idx, t: Date.now(), carried: carry.length })
   S.plan.idx = Math.min(S.plan.idx + 1, SESSIONS); S.plan.tasks = {}; S.plan.sPuz = 0; S.plan.sOk = 0; S.plan.sR = null
   save()
@@ -167,4 +183,5 @@ export function endSession(force: boolean): Summary {
 export function jumpToWeek(n: number) { const S = PR(); S.plan.idx = n * 7; S.plan.tasks = {}; S.plan.carry = []; save() }
 export function skipCarried(ci: number) { PR().plan.carry.splice(ci, 1); save() }
 
-export const LEVELS: [string, number][] = [['Under 1000 (new to chess)', 900], ['1000–1400', 1200], ['1400–1800', 1600], ['1800 or more', 1900]]
+/** [label, starting puzzle rating, suggested course]. Same as the website. */
+export const LEVELS: [string, number, string][] = [['Under 1000 (new to chess)', 900, '1600'], ['1000–1400', 1200, '1600'], ['1400–1800', 1600, '2000'], ['1800–2000', 1900, '2000'], ['2000 or more', 2150, '2400']]

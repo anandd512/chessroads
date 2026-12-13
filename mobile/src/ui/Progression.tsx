@@ -4,7 +4,7 @@ import { View } from 'react-native'
 import { router } from 'expo-router'
 import { T, Card, Button, Tag, Muted, Meter } from './kit'
 import { font, space, useTheme } from './theme'
-import { PLAN } from '@/lib/content'
+import { curPlan } from '@/lib/training'
 import { PR } from '@/lib/store'
 import { CpStatus, cpStatus, skillProfile, diagnosis, igList, leakInfo } from '@/lib/games'
 
@@ -28,7 +28,7 @@ export function StillOpen({ wi }: { wi: number }) {
   return (
     <Card style={{ marginTop: space.sm }}>
       <T v="overline" color={c.brassInk}>{`Still open from week ${wi}`}</T>
-      <T v="headline">{PLAN[wi - 1].cp}</T>
+      <T v="headline">{curPlan()[wi - 1].cp}</T>
       <CpRow r={r} />
     </Card>
   )
@@ -74,7 +74,7 @@ export function SkillCards() {
 }
 
 export function CheckpointList() {
-  const c = useTheme(); const cur = Math.min(Math.floor(PR().plan.idx / 7), PLAN.length - 1)
+  const c = useTheme(); const P = curPlan(); const cur = Math.min(Math.floor(PR().plan.idx / 7), P.length - 1)
   const rows = Array.from({ length: cur + 1 }, (_, wi) => ({ wi, r: cpStatus(wi) }))
   const passed = rows.filter((x) => x.r.st === 'pass').length
   return (
@@ -82,7 +82,7 @@ export function CheckpointList() {
       <Muted>{`${passed} of ${cur + 1} checkpoints passed so far. Each one is measured from your drills, lines, puzzles and imported games.`}</Muted>
       {rows.reverse().map(({ wi, r }) => (
         <Card key={wi} style={{ borderColor: wi === cur ? c.brass : c.line }}>
-          <T v="callout" style={{ fontFamily: font.sansSemi }}>{`Week ${wi + 1}: ${PLAN[wi].cp}`}</T>
+          <T v="callout" style={{ fontFamily: font.sansSemi }}>{`Week ${wi + 1}: ${P[wi].cp}`}</T>
           <CpRow r={r} />
         </Card>
       ))}

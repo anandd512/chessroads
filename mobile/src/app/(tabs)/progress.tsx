@@ -8,7 +8,7 @@ import { Page, T, Card, Stat, SectionTitle, Group, Row, Muted, Meter, Button, Ic
 import { font, space, useTheme } from '@/ui/theme'
 import { useProgress, PR, save, replaceProgress } from '@/lib/store'
 import { blank, migrate } from '@/lib/progress'
-import { OPENINGS, MID, END, THEMES, SETS } from '@/lib/content'
+import { OPENINGS, BASICS, MID, END, THEMES, SETS } from '@/lib/content'
 import { ratingText, ratingLabel, repertoireMastered } from '@/lib/training'
 import { useAccount, accountLabel, syncNow, flushCloud, signOutFlow, deleteAccountFlow, removeIdentityFlow, downloadAccountData, exportProgress, importProgress, authConfig, AuthConfig, signInMethodsText, PRIVACY_URL } from '@/lib/account'
 import { useDevicePrefs, setDevicePref } from '@/lib/device'
@@ -48,7 +48,7 @@ export default function ProgressScreen() {
       </View>
       <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.sm }}>
         <Stat value={`${repertoireMastered()}/${OPENINGS.length}`} label="Lines mastered" />
-        <Stat value={`${lessons}/${MID.length + END.length}`} label="Lessons done" />
+        <Stat value={`${lessons}/${BASICS.length + MID.length + END.length}`} label="Lessons done" />
         <Stat value={S.plan.log.length} label="Sessions finished" />
       </View>
 

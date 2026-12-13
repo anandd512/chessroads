@@ -20,11 +20,12 @@ type Mode = 'watch' | 'play' | 'wrong' | 'done' | 'calc' | 'empty'
 
 export default function PuzzleScreen() {
   const c = useTheme(); const S = useProgress()
-  const q = useLocalSearchParams<{ kind: 'set' | 'rated' | 'review'; set?: string; task?: string; target?: string; restart?: string; title?: string }>()
+  const q = useLocalSearchParams<{ kind: 'set' | 'rated' | 'review'; set?: string; task?: string; target?: string; restart?: string; title?: string; calc?: string }>()
   const kind = q.kind || 'rated'; const set = q.set; const task = q.task; const target = q.target ? +q.target : 0
+  const forceCalc = q.calc === '1' // the plan's calculation task: always in calculation mode
   if (set?.startsWith('feat')) eco() // opening puzzles live with the encyclopedia
   registerMine() // puzzles from your own games
-  const title = q.title || (kind === 'rated' ? 'Rated puzzles' : kind === 'review' ? 'Mistake review' : set === 'mine' ? 'Your mistakes' : setTitle(set!))
+  const title = q.title || (forceCalc ? 'Calculation practice' : kind === 'rated' ? 'Rated puzzles' : kind === 'review' ? 'Mistake review' : set === 'mine' ? 'Your mistakes' : setTitle(set!))
 
   const g = useRef(new Chess()).current
   const [ply, setPly] = useState(0); const tick = () => setPly((n) => n + 1)
@@ -60,7 +61,7 @@ export default function PuzzleScreen() {
     setExtra(null); setArrows([]); setHintSq(-1); setMovable(null)
     if (!next) { setP(null); currentP.current = null; setMode('empty'); say('good', 'All done', 'Nothing left here right now.'); bump(task, 99); return }
     currentP.current = next; setP(next)
-    g.load(next[1]); s.sol = next[2].split(' '); s.step = 0; s.fails = 0; s.hints = 0; s.over = false; s.first = null; s.wrong = false; s.wrongTok++; s.calc = !!PR().set.calc
+    g.load(next[1]); s.sol = next[2].split(' '); s.step = 0; s.fails = 0; s.hints = 0; s.over = false; s.first = null; s.wrong = false; s.wrongTok++; s.calc = !!PR().set.calc || forceCalc
     const u = (g.turn ^ 1) as 0 | 1; setUser(u); setMode('watch'); tick()
     say('info', 'Watch the opponent’s move', 'Then find the best continuation.')
     setTimeout(() => {
@@ -169,7 +170,7 @@ export default function PuzzleScreen() {
 
   async function options() {
     const v = await choose('Puzzle options', '', [
-      ['calc', `${S.set.calc ? 'Turn off' : 'Turn on'} calculation mode`],
+      ...(forceCalc ? [] : [['calc', `${S.set.calc ? 'Turn off' : 'Turn on'} calculation mode`] as [string, string]]),
       ['auto', `${S.set.auto ? 'Turn off' : 'Turn on'} auto-advance`],
     ], 'Done')
     if (!v) return
@@ -194,7 +195,7 @@ export default function PuzzleScreen() {
         <View style={{ padding: space.lg, gap: space.sm }}>
           <Coach tone={coach.tone} verdict={coach.v}>{coach.t}</Coach>
           {extra ? <Coach tone={extra.tone} verdict={extra.v}>{extra.t}</Coach> : null}
-          {S.set.calc && mode !== 'empty' ? <Tag label="Calculation mode" tone="brass" /> : null}
+          {(S.set.calc || forceCalc) && mode !== 'empty' ? <Tag label="Calculation mode" tone="brass" /> : null}
           {goal ? (doneTask
             ? <Coach tone="good" verdict="Task complete"><Muted>Keep going, or head back to today’s session.</Muted></Coach>
             : <Muted>{`${prog}/${goal} for today’s task`}</Muted>) : null}

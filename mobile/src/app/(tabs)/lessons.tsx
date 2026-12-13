@@ -1,20 +1,23 @@
-// Lessons: middlegame plans and the endgames every strong club player knows.
+// Lessons: foundations, middlegame plans and the endgames every strong club player knows.
 import React from 'react'
 import { View } from 'react-native'
 import { router } from 'expo-router'
 import { Page, T, Card, Tag, Muted, SectionTitle, Meter } from '@/ui/kit'
 import { font, space, useTheme } from '@/ui/theme'
-import { MID, END, Lesson } from '@/lib/content'
+import { BASICS, MID, END, Lesson } from '@/lib/content'
 import { useProgress } from '@/lib/store'
 
 const KIND: Record<string, string> = { text: 'Reading', demo: 'Demo', find: 'Find the move', quiz: 'Quiz', drill: 'Drill', sets: 'Puzzles' }
 
 export default function Lessons() {
   const S = useProgress()
-  const done = [...MID, ...END].filter((l) => S.lessons[l.id]?.complete).length
+  const done = [...BASICS, ...MID, ...END].filter((l) => S.lessons[l.id]?.complete).length
   return (
     <Page title="Lessons">
-      <Muted style={{ marginTop: -space.sm }}>{`${done} of ${MID.length + END.length} complete. Demos, find-the-move positions, quizzes and drills against the engine.`}</Muted>
+      <Muted style={{ marginTop: -space.sm }}>{`${done} of ${BASICS.length + MID.length + END.length} complete. Demos, find-the-move positions, quizzes and drills against the engine.`}</Muted>
+      <SectionTitle>Foundations</SectionTitle>
+      <Muted style={{ marginBottom: space.sm }}>The habits every game is built on: safe moves, opening principles, good trades and basic mates.</Muted>
+      <View style={{ gap: space.sm }}>{BASICS.map((L) => <LessonCard key={L.id} L={L} />)}</View>
       <SectionTitle>Middlegame</SectionTitle>
       <Muted style={{ marginBottom: space.sm }}>Plans and patterns for positions without immediate tactics.</Muted>
       <View style={{ gap: space.sm }}>{MID.map((L) => <LessonCard key={L.id} L={L} />)}</View>

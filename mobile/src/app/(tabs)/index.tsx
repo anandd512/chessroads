@@ -6,11 +6,11 @@ import { Page, T, Card, Button, Tag, Stat, SectionTitle, Icon, Muted, Group, Row
 import { font, space, useTheme } from '@/ui/theme'
 import { useProgress, save } from '@/lib/store'
 import { useAccount, track } from '@/lib/account'
-import { curSession, taskDone, taskLabel, taskKind, taskProg, endSession, bump, skipCarried, ratingText, ratingLabel, dueReviews, dueLines, planComplete } from '@/lib/training'
-import { PLAN, THEMES, WEEKS } from '@/lib/content'
+import { curSession, taskDone, taskLabel, taskKind, taskProg, endSession, bump, skipCarried, ratingText, ratingLabel, dueReviews, dueLines, planComplete, course, curPlan, switchCourse } from '@/lib/training'
+import { COURSES, THEMES, WEEKS } from '@/lib/content'
 import { DAY, MAX_CARRY, hasProgress, progressSummary, Task } from '@/lib/progress'
 import { startTask } from '@/lib/nav'
-import { ask } from '@/lib/dialogs'
+import { ask, toast } from '@/lib/dialogs'
 import { setLastSummary } from '@/lib/session'
 import { cpStatus, registerMine } from '@/lib/games'
 import { CpRow, StillOpen, GamesCard } from '@/ui/Progression'
@@ -20,17 +20,19 @@ export default function Today() {
   const S = useProgress()
   const acct = useAccount()
 
+  const C = course(), nxt = COURSES[COURSES.indexOf(C) + 1]
   if (planComplete()) {
     return (
-      <Page overline="24 weeks done" title="Plan complete">
-        <T v="serif" style={{ marginBottom: space.lg }}>You finished all 24 weeks. Keep the habit: rated puzzles, repertoire review and one reviewed game a day.</T>
-        <Button kind="primary" title="Repeat the final week" onPress={() => { S.plan.idx = (WEEKS - 1) * 7; save() }} />
+      <Page overline={`${C.name} · 24 weeks done`} title="Plan complete">
+        <T v="serif" style={{ marginBottom: space.lg }}>{`You finished all 24 weeks of ${C.name}. Keep the habit: rated puzzles, repertoire review and one reviewed game a day.${nxt ? ` When you’re ready, ${nxt.name} is the next step.` : ''}`}</T>
+        {nxt ? <Button kind="primary" title={'Start ' + nxt.name} onPress={() => { switchCourse(nxt.id); toast('You’re on ' + nxt.name + '.') }} style={{ marginBottom: space.sm }} /> : null}
+        <Button kind={nxt ? undefined : 'primary'} title="Repeat the final week" onPress={() => { S.plan.idx = (WEEKS - 1) * 7; save() }} />
       </Page>
     )
   }
 
   registerMine()
-  const s = curSession(); const wk = PLAN[s.wi]
+  const s = curSession(); const wk = curPlan()[s.wi]
   const next = s.tasks.find((t) => !taskDone(t))
   const allDone = !next
   const pendingStudy = s.tasks.filter((t) => t.study && !taskDone(t)).length
@@ -46,7 +48,7 @@ export default function Today() {
   const nudge = !acct.auth && hasProgress(S) && (Object.keys(S.puz).length >= 5 || S.plan.idx > 0) && (!S.nudgeAt || Date.now() - S.nudgeAt > 14 * DAY)
 
   return (
-    <Page overline={`Week ${s.wi + 1} of ${WEEKS}`} title={wk.title}>
+    <Page overline={`${C.name} · Week ${s.wi + 1} of ${WEEKS}`} title={wk.title}>
       <Muted style={{ marginTop: -space.sm }}>{`Session ${s.di + 1} of 7 · ${s.title}`}</Muted>
       <View style={{ flexDirection: 'row', gap: 5, marginTop: space.md, marginBottom: space.lg }} accessible accessibilityLabel={`Session ${s.di + 1} of 7 this week`}>
         {Array.from({ length: 7 }, (_, i) => <View key={i} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: i < s.di ? c.ink : i === s.di ? c.brass : c.sunk }} />)}
@@ -96,9 +98,9 @@ export default function Today() {
       <GamesCard />
 
       <Group style={{ marginTop: space.lg }}>
-        <Row icon="map.fill" iconColor={c.brass} title="The 24-week road" subtitle="See every week, or jump ahead" onPress={() => router.push('/road')} />
+        <Row icon="map.fill" iconColor={c.brass} title={`${C.name}: the 24-week road`} subtitle="See every week, jump ahead or switch roads" onPress={() => router.push('/road')} />
       </Group>
-      <Muted style={{ marginTop: space.md, fontSize: 13 }}>Each week has 7 sessions, done in order whenever you sit down: sessions 1, 3 and 5 are tactics + study, 2 and 4 a 10+5 game, 6 a 15+10 game, and 7 review + study. About 30 minutes each.</Muted>
+      <Muted style={{ marginTop: space.md, fontSize: 13 }}>{`Each week has 7 sessions, done in order whenever you sit down: sessions 1, 3 and 5 are tactics + study, 2 and 4 a ${C.tc[0]} game, 6 a ${C.tc[1]} game, and 7 review + study. About 30 minutes each${C.tc[1] === '30+0' ? ', a little more on long-game days' : ''}.`}</Muted>
     </Page>
   )
 }

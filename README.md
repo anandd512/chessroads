@@ -1,6 +1,6 @@
 # chessroads
 
-**A guided road from club player to strong club player: one focused chess session a day, 24 weeks, everything in one place.**
+**Three guided roads, to 1600, 2000 and 2400: one focused chess session a day, 24 weeks per road, everything in one place.**
 
 ▶ **Play it:** https://anandd512.github.io/chessroads/
 
@@ -10,7 +10,7 @@
 
 Most improving players don't lack chess material. They lack a **plan**. They bounce between random puzzles, opening videos and blitz games, and their rating stalls.
 
-chessroads replaces that with a simple daily habit. Open it, do today's session (about 30 minutes), and the plan moves on. Each session mixes the things that actually move a rating between roughly 1600 and 2000:
+chessroads replaces that with a simple daily habit. Open it, do today's session (about 30 minutes), and the plan moves on. Each session mixes the things that actually move a rating:
 
 - **Tactics:** pattern recognition, trained theme by theme.
 - **An opening repertoire:** learned through ideas, not memorisation.
@@ -20,11 +20,21 @@ chessroads replaces that with a simple daily habit. Open it, do today's session 
 
 You never have to decide what to study next.
 
+## Three roads
+
+Pick the road that matches your rating. Each one is 24 weeks with a theme and a measured checkpoint every week, and each keeps its own place, so you can switch roads at any time and come back. Puzzles, lines and lessons you have done count on every road.
+
+| Road | Starts from | What it builds |
+|---|---|---|
+| **Road to 1600** | about 1200 | Safe moves (no more hanging pieces), opening principles and traps, the basic tactics and mates, a first repertoire (the Italian, the Caro-Kann main lines, simple answers to 1.d4), and the first endgames: basic mates, king and pawn, Lucena and Philidor. |
+| **Road to 2000** | about 1600 | Every tactical theme, a full repertoire for both colours, middlegame plans and the key endgames. |
+| **Road to 2400** | about 2000 | Calculation (puzzles where you play the whole line before it is checked), quiet and defensive moves, a repertoire you know cold, prophylaxis and imbalances, and advanced endgames: the Vancura, opposite-coloured bishops, the bishop-and-knight mate and ideas from endgame studies. Theme puzzles start at rating 1800, and games are 15+10 and 30+0. |
+
 ## What makes it different
 
 | | |
 |---|---|
-| **A plan, not a library** | A 24-week road with a theme and a checkpoint every week (for example "No one-move blunders all week", "Hold the Philidor draw", "Rapid ~1800"). Short on time? End the session early and unfinished study moves to next time. |
+| **A plan, not a library** | A 24-week road with a theme and a checkpoint every week (for example "No one-move blunders all week", "Hold the Philidor draw", "Rapid ~1800", "Hold the Vancura draw"). Short on time? End the session early and unfinished study moves to next time. |
 | **It explains, not just marks** | Play a wrong move in a puzzle and Stockfish shows the reply that refutes it, and why. Every move you play in the repertoire comes with a reason. |
 | **Built to stick** | Missed puzzles and learned opening lines come back on a spaced-repetition schedule, so what you learn this week is still there in month five. |
 | **Free and private** | No ads, and no account needed: your progress is saved in your browser. If you want it on every device, sign in with Microsoft or a code sent to your email (no password) and it syncs. Only your email address and progress are stored, and you can download or delete them any time ([privacy and terms](privacy.html)). |
@@ -57,11 +67,14 @@ For everything outside the repertoire there's an **opening encyclopedia** of 3,8
 - **Measured checkpoints and a skill profile:** every weekly checkpoint is checked against your drills, lines, puzzles and games, and a missed one stays on Today until you meet it. The Progress screen tracks tactics, openings, endgames and real-game blunders, each with its trend.
 - **On the website and in the iPhone and iPad app,** with the same analysis on both.
 
+### Foundations: the habits every game is built on
+Four lessons for the Road to 1600: opening principles (centre, develop, castle), counting attackers and defenders so nothing hangs, piece values and good trades, and the checkmate patterns every player needs.
+
 ### Middlegame: plans for quiet positions
-Twelve lessons on the thinking routine that prevents blunders, piece activity, pawn structures, open files and outposts, good and bad bishops, attacking the king, defence, when to trade, practical play, and model games. They are taught through reading, demos, quizzes and find-the-move positions. The find-the-move answers are checked with Stockfish.
+Fifteen lessons. Twelve cover the thinking routine that prevents blunders, piece activity, pawn structures, open files and outposts, good and bad bishops, attacking the king, defence, when to trade, practical play, and model games. Three more for the Road to 2400 cover calculation, prophylaxis, and imbalances such as the bishop pair and the exchange sacrifice. They are taught through reading, demos, quizzes and find-the-move positions. The find-the-move answers are checked with Stockfish.
 
 ### Endgames: learn it, then prove it against Stockfish
-Eight lessons cover basic mates, opposition and key squares, the rule of the square, breakthroughs, Lucena and Philidor, queen against pawn, and triangulation. Most of them end with **drills you play against Stockfish**: mate with king and rook in 30 moves, win the Lucena, hold the Philidor draw.
+Twelve lessons cover basic mates, opposition and key squares, the rule of the square, breakthroughs, Lucena and Philidor, queen against pawn, triangulation, and for the Road to 2400 the Vancura and active rook defence, opposite-coloured bishops and fortresses, the bishop-and-knight mate, and ideas from endgame studies (Réti, Saavedra). Most of them end with **drills you play against Stockfish**: mate with king and rook in 30 moves, win the Lucena, hold the Philidor or the Vancura, mate with bishop and knight.
 
 ## How a week works
 
@@ -70,20 +83,20 @@ Each week has seven sessions, done in order whenever you sit down:
 | Session | What you do |
 |---|---|
 | 1, 3, 5 | Tactics (the week's theme plus rated puzzles) and a study task: an opening line, a drill or a lesson |
-| 2, 4 | Play one 10+5 rapid game online, then import it: chessroads analyses it, adds your mistakes to your review queue and checks your opening |
-| 6 | One longer 15+10 game and review |
+| 2, 4 | Play one 10+5 rapid game online (15+10 on the Road to 2400), then import it: chessroads analyses it, adds your mistakes to your review queue and checks your opening |
+| 6 | One longer 15+10 game (30+0 on the Road to 2400) and review |
 | 7 | Review: missed puzzles, due opening lines, and recognising openings |
 
-The road runs from the thinking routine and loose pieces (week 1), through forks, pins, decoys and sacrifices, the full repertoire, king attacks, quiet moves and the key endgames, to mating patterns and a final review (week 24). Already know the early material? Jump ahead to any week.
+The Road to 2000, for example, runs from the thinking routine and loose pieces (week 1), through forks, pins, decoys and sacrifices, the full repertoire, king attacks, quiet moves and the key endgames, to mating patterns and a final review (week 24). Already know the early material? Jump ahead to any week.
 
 ## Who it's for
 
-Players rated roughly **1400–1900** online who want structure and steady progress: you know the rules and basic tactics and play regularly, but you've stopped improving. Stronger and newer players can still use the tactics, openings and endgame drills on their own. When you first open the app it asks your rating to set your starting puzzle level.
+Players rated roughly **1000–2200** online who want structure and steady progress: you know the rules and play regularly, but you've stopped improving. When you first open the app it asks your rating to set your starting puzzle level and your road. Everything (tactics, openings, lessons and endgame drills) is also open to use on its own.
 
 ## Getting started
 
 1. Open **https://anandd512.github.io/chessroads/** in any modern browser.
-2. Pick your rating on the welcome card and press **Got it**.
+2. Pick your rating on the welcome card and press **Got it**. It sets your starting puzzle level and your road; you can switch roads any time from **Courses** at the bottom of Today.
 3. Do today's session. Come back tomorrow for the next one.
 
 **Your progress** is saved automatically in the browser you use. To use it on several devices, open **Progress › Account › Sign in** and choose Microsoft or your email. With email, you type in a 6-digit code we send you; there is no password. Progress on each device is merged into your account, so nothing completed is lost. The same page shows when you last synced and every way you can sign in. You can add another email address or Microsoft account, download your data, sign out (and clear a shared computer) or delete your account. If you sign in on a browser that already has someone else's progress, chessroads asks before combining anything.
@@ -126,7 +139,7 @@ IMPROVEMENT_LOOP.md         Why chessroads imports your games, checks your reper
 node tools/validate-content.mjs
 ```
 
-It replays every line, puzzle and lesson position with the app's own chess code and checks the 24-week plan's references. It exits with an error if anything is illegal or broken, and warns about learner moves without an explanation.
+It replays every line, puzzle and lesson position with the app's own chess code and checks the references in each road's 24-week plan. It exits with an error if anything is illegal or broken, and warns about learner moves without an explanation.
 
 The iOS app reads its content from this page. After editing content, also run `npm run content` and `npm test` in `mobile/`. The tests check that the app's chess rules and progress merging still match this page exactly.
 

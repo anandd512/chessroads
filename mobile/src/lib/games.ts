@@ -8,7 +8,7 @@ import { Chess, Move, clampScore } from './chess'
 import { GameRec, MineRec, Imported, opCheckWith, gameFindings, fromChesscom, fromLichess } from './gamecore'
 import { OPENINGS, LINES, LESSONS, PLAN, SETS, PUZ, THEMES, END, Puzzle, eco } from './content'
 import { PR, save } from './store'
-import { curSession, taskDone, bump, lineMastery, ratingText, dueReviews } from './training'
+import { curSession, taskDone, bump, lineMastery, ratingText, dueReviews, curPlan, course } from './training'
 import { think } from './engine'
 export * from './gamecore'
 
@@ -154,7 +154,7 @@ export const mineDueCount = () => dueReviews().filter((id) => id.startsWith('me:
 // ---- checkpoints and skill profile (same rules as the website) ----
 const lessonDrillFen = (l: string, i: number) => (LESSONS[l].sections[i] as { fen?: string }).fen || ''
 function weekStart(wi: number) { if (wi <= 0) return 0; const e = (PR().plan.log || []).find((x) => x.idx === wi * 7 - 1); return e ? e.t : 0 }
-function gamesInWeek(wi: number) { const a = weekStart(wi), b = wi + 1 < PLAN.length ? weekStart(wi + 1) : 0; return igList().filter((g) => g.an && g.t >= a && (!b || g.t < b || wi >= Math.floor(PR().plan.idx / 7))) }
+function gamesInWeek(wi: number) { const a = weekStart(wi), b = wi + 1 < curPlan().length ? weekStart(wi + 1) : 0; return igList().filter((g) => g.an && g.t >= a && (!b || g.t < b || wi >= Math.floor(PR().plan.idx / 7))) }
 function ratingAt(t: number) { let v: number | null = null; for (const [ts, r] of PR().rhist) { if (ts <= t) v = r; else break } return v }
 function rapidNow() { const g = igList().find((x) => x.tc === 'rapid' && x.r); return g ? { r: g.r!, site: g.site } : null }
 export interface CpStatus { st: 'pass' | 'todo' | 'need'; d: string; act: Act | null }
@@ -177,16 +177,34 @@ const CK = {
   puzzle: (target: number) => (): CpStatus => { const S = PR(); if ((S.rcount || 0) < 10) return { st: 'todo', d: 'Play 10 rated puzzles to get a puzzle rating.', act: ACT_RATED }; const r = Math.round(S.rating); return { st: r >= target ? 'pass' : 'todo', d: `Puzzle rating ${r}. Target ${target}.`, act: ACT_RATED } },
   set: (k: string, min: number, rate: number) => (): CpStatus => {
     const S = PR(); const a = SETS[k].filter((p) => S.puz[p[0]]), ok = a.filter((p) => { const x = S.puz[p[0]]; return x.first != null ? x.first : x.ok }).length; const act: Act = ['Practise: ' + THEMES[k][0].toLowerCase(), toSet(k)]
-    if (a.length < min) return { st: 'todo', d: `${a.length} of ${min} ${THEMES[k][0].toLowerCase()} puzzles tried. Then 70% first try passes.`, act }
+    if (a.length < min) return { st: 'todo', d: `${a.length} of ${min} ${THEMES[k][0].toLowerCase()} puzzles tried. Then ${Math.round(rate * 100)}% first try passes.`, act }
     return { st: ok / a.length >= rate ? 'pass' : 'todo', d: `${Math.round(ok / a.length * 100)}% of ${a.length} ${THEMES[k][0].toLowerCase()} puzzles solved first try. Target ${Math.round(rate * 100)}%.`, act }
   },
   games: (min: number, fn: (L: GameRec[]) => CpStatus) => (wi: number): CpStatus => { const L = gamesInWeek(wi); if (L.length < min) return { st: 'need', d: `Import at least ${min} games played this week (${L.length} so far).`, act: ACT_IMPORT }; return fn(L) },
+  blunders: (max: number) => CK.games(3, (L) => { const b = avgOf(L, 'blun') || 0; return { st: b <= max ? 'pass' : 'todo', d: `${b.toFixed(1)} blunders per game in ${L.length} games this week. Target: ${max} or fewer.`, act: ['Lesson: the thinking routine', () => router.push({ pathname: '/lesson/[id]', params: { id: 'mg-think' } })] } }),
+  total: (max: number) => CK.games(3, (L) => { const n = sumOf(L, 'blun'); return { st: n <= max ? 'pass' : 'todo', d: `${n} blunder${n === 1 ? '' : 's'} in ${L.length} games this week. Target: at most ${max}.`, act: ['Lesson: calculation', () => router.push({ pathname: '/lesson/[id]', params: { id: 'mg-calc' } })] } }),
+  oneMove: () => CK.games(3, (L) => { const n = sumOf(L, 'ob'); return { st: n ? 'todo' : 'pass', d: n ? `${n} one-move blunder${n > 1 ? 's' : ''} in ${L.length} games this week.` : `No one-move blunders in ${L.length} games this week.`, act: ['Practise: hanging pieces', toSet('hangingPiece')] } }),
+  named: (sets: string[]) => (): CpStatus => {
+    const S = PR(), solved = (k: string) => (SETS[k] || []).some((p) => { const x = S.puz[p[0]]; return x && (x.first != null ? x.first : x.ok) }); const ok = sets.filter(solved).length, miss = sets.find((k) => !solved(k))
+    return { st: ok === sets.length ? 'pass' : 'todo', d: `${ok} of ${sets.length} named mates solved first try at least once.`, act: miss ? ['Practise: ' + THEMES[miss][0].toLowerCase(), toSet(miss)] : null }
+  },
+  convert: () => (): CpStatus => { const G = igList().filter((g) => g.an && (g.max || -3000) >= 300); if (G.length < 3) return { st: 'need', d: `Needs 3 analysed games where you were clearly better (${G.length} so far).`, act: ACT_IMPORT }; const w = G.filter((g) => g.res === 'win').length; return { st: w / G.length >= 0.8 ? 'pass' : 'todo', d: `Won ${w} of ${G.length} games where you were clearly better. Target 80%.`, act: ['Open your games', () => router.push('/games')] } },
+  /** Repertoire depth in real games: of your last 10 games that followed a repertoire line, how many you didn't leave before move 10. */
+  depth: () => (): CpStatus => {
+    const G = igList().filter((g) => g.op && g.op.line).slice(0, 10); if (G.length < 4) return { st: 'need', d: `Needs 4 imported games that follow your repertoire (${G.length} so far).`, act: ACT_IMPORT }
+    const ok = G.filter((g) => g.op.by !== 'me' || g.op.k >= 19).length; return { st: ok / G.length >= 0.75 ? 'pass' : 'todo', d: `In ${ok} of your last ${G.length} repertoire games you didn’t leave your book before move 10. Target 75%.`, act: ['Open your games', () => router.push('/games')] }
+  },
+  allDrills: () => (): CpStatus => { const L: [string, number][] = []; for (const l of END) l.sections.forEach((x, i) => { if (x.type === 'drill') L.push([l.id, i]) }); return CK.drills(L, 'endgame drills')() },
+  clock: () => CK.games(3, (L) => {
+    const T = L.filter((g) => g.tm); if (T.length < 3) return { st: 'need', d: `Needs 3 games this week with clock data (${T.length} so far). Games imported from Chess.com and Lichess include it.`, act: ACT_IMPORT }
+    const tt = sumOf(T.map((g) => g.tm!), 'tt'), to = T.filter((g) => g.to).length; return { st: tt || to ? 'todo' : 'pass', d: `${tt} mistake${tt === 1 ? '' : 's'} in time trouble and ${to} game${to === 1 ? '' : 's'} lost on time in ${T.length} games this week. Target: none.`, act: ['Open your games', () => router.push('/games')] }
+  }),
 }
 const WHITE_IDS = () => OPENINGS.filter((l) => l.side === 'w').map((l) => l.id)
-const CP_CHECK: ((wi: number) => CpStatus)[] = [
-  CK.games(3, (L) => { const b = avgOf(L, 'blun') || 0; return { st: b <= 1 ? 'pass' : 'todo', d: `${b.toFixed(1)} blunders per game in ${L.length} games this week. Target: 1 or fewer.`, act: ['Lesson: the thinking routine', () => router.push({ pathname: '/lesson/[id]', params: { id: 'mg-think' } })] } }),
+const CP_2000: ((wi: number) => CpStatus)[] = [
+  CK.blunders(1),
   CK.drills([['eg-mates', 2], ['eg-mates', 3]], 'mating drills (queen, rook)'),
-  CK.games(3, (L) => { const n = sumOf(L, 'ob'); return { st: n ? 'todo' : 'pass', d: n ? `${n} one-move blunder${n > 1 ? 's' : ''} in ${L.length} games this week.` : `No one-move blunders in ${L.length} games this week.`, act: ['Practise: hanging pieces', toSet('hangingPiece')] } }),
+  CK.oneMove(),
   CK.rapid(1650),
   (wi) => { const S = PR(); if ((S.rcount || 0) < 10) return CK.puzzle(0)(); const b = ratingAt(weekStart(wi)), d = b == null ? 0 : Math.round(S.rating - b); return { st: d >= 75 ? 'pass' : 'todo', d: `Puzzle rating ${d >= 0 ? '+' : ''}${d} since the week began. Target +75.`, act: ACT_RATED } },
   CK.lines(['b-caro-classical', 'b-caro-advance', 'b-caro-short'], 1, 'Caro-Kann main lines drilled cleanly'),
@@ -208,18 +226,68 @@ const CP_CHECK: ((wi: number) => CpStatus)[] = [
   CK.drills([['eg-rook', 2]], 'Philidor drill'),
   CK.drills([['eg-breaks', 1], ['eg-breaks', 2]], 'pawn-ending drills'),
   CK.rapid(1950),
-  () => {
-    const S = PR(), sets = PLAN[20].sets, solved = (k: string) => (SETS[k] || []).some((p) => { const x = S.puz[p[0]]; return x && (x.first != null ? x.first : x.ok) }); const ok = sets.filter(solved).length, miss = sets.find((k) => !solved(k))
-    return { st: ok === sets.length ? 'pass' : 'todo', d: `${ok} of ${sets.length} named mates solved first try at least once.`, act: miss ? ['Practise: ' + THEMES[miss][0].toLowerCase(), toSet(miss)] : null }
-  },
+  CK.named(PLAN[20].sets),
   CK.puzzle(2000),
-  () => { const G = igList().filter((g) => g.an && (g.max || -3000) >= 300); if (G.length < 3) return { st: 'need', d: `Needs 3 analysed games where you were clearly better (${G.length} so far).`, act: ACT_IMPORT }; const w = G.filter((g) => g.res === 'win').length; return { st: w / G.length >= 0.8 ? 'pass' : 'todo', d: `Won ${w} of ${G.length} games where you were clearly better. Target 80%.`, act: ['Open your games', () => router.push('/games')] } },
+  CK.convert(),
   CK.rapid(2000),
 ]
+const CP_1600: ((wi: number) => CpStatus)[] = [
+  CK.blunders(2),
+  CK.lines(['t-scholar', 't-legal'], 0, 'traps played through'),
+  CK.drills([['eg-mates', 1], ['eg-mates', 2]], 'mating drills (two rooks, queen)'),
+  CK.rapid(1250),
+  CK.set('pin', 8, 0.7),
+  CK.drills([['eg-mates', 3]], 'rook-mate drill'),
+  CK.rapid(1300),
+  CK.lines(['b-caro-classical', 'b-caro-advance'], 1, 'Caro-Kann lines drilled cleanly'),
+  CK.drills([['eg-kpk', 1], ['eg-kpk', 2]], 'king-and-pawn drills'),
+  CK.rapid(1350),
+  CK.puzzle(1500),
+  CK.lines(['b-london', 'b-qgd-exchange'], 0, 'lines against 1.d4 learned'),
+  CK.rapid(1400),
+  CK.oneMove(),
+  CK.lines(['w-alapin-1', 'w-alapin-2', 'w-french', 'w-caro'], 0, 'White lines learned'),
+  CK.rapid(1450),
+  CK.drills([['eg-breaks', 1], ['eg-breaks', 2]], 'pawn-ending drills'),
+  CK.puzzle(1650),
+  CK.drills([['eg-rook', 2]], 'Philidor drill'),
+  CK.rapid(1500),
+  CK.drills([['eg-rook', 1]], 'Lucena drill'),
+  CK.convert(),
+  CK.puzzle(1800),
+  CK.rapid(1600),
+]
+const CP_2400: ((wi: number) => CpStatus)[] = [
+  CK.total(1),
+  CK.set('quietMove', 8, 0.6),
+  CK.puzzle(2100),
+  CK.lines(['w-ital-1', 'w-ital-2', 'w-alapin-1'], 3, 'lines mastered (three clean drills each)'),
+  CK.drills([['eg-rook2', 3]], 'Vancura drill'),
+  CK.rapid(2100),
+  CK.lines(['b-caro-classical', 'b-caro-advance', 'b-caro-short'], 3, 'Caro-Kann main lines mastered'),
+  CK.puzzle(2200),
+  CK.drills([['eg-minor', 1]], 'triangulation drill'),
+  CK.lines(['b-qgd-exchange', 'b-qgd-main', 'b-qgd-catalan', 'b-london', 'b-colle'], 2, 'lines against 1.d4 drilled cleanly twice'),
+  CK.rapid(2200),
+  CK.drills([['eg-ocb', 3]], 'opposite-bishops drill'),
+  CK.drills([['eg-bn', 2]], 'bishop-and-knight mate drill'),
+  CK.puzzle(2300),
+  CK.depth(),
+  CK.rapid(2250),
+  CK.set('kingsideAttack', 10, 0.7),
+  CK.convert(),
+  () => CK.lines(WHITE_IDS(), 2, 'White lines drilled cleanly twice')(),
+  CK.rapid(2300),
+  CK.puzzle(2400),
+  CK.allDrills(),
+  CK.clock(),
+  CK.rapid(2400),
+]
+const CP_CHECKS: Record<string, ((wi: number) => CpStatus)[]> = { 1600: CP_1600, 2000: CP_2000, 2400: CP_2400 }
 /** A checkpoint's status. A first pass is remembered in PR().cp (saved after the current render). */
 export function cpStatus(wi: number): CpStatus {
   const S = PR(); if (S.cp && S.cp[wi]) return { st: 'pass', d: 'Passed on ' + shortDate(S.cp[wi]) + '.', act: null }
-  const f = CP_CHECK[wi]; if (!f) return { st: 'todo', d: '', act: null }
+  const f = CP_CHECKS[course().id][wi]; if (!f) return { st: 'todo', d: '', act: null }
   let r: CpStatus; try { r = f(wi) } catch { r = { st: 'todo', d: '', act: null } }
   if (r.st === 'pass') { S.cp[wi] = Date.now(); setTimeout(save, 0); r.d += ' Passed today.' }
   return r

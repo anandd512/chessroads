@@ -1,6 +1,6 @@
 # chessroads for iPhone and iPad
 
-The native app for chessroads: the same 24-week plan, content, engine and account as the website, built with Expo (SDK 58, React Native 0.88, React 19.3, TypeScript, Expo Router).
+The native app for chessroads: the same three 24-week roads, content, engine and account as the website, built with Expo (SDK 58, React Native 0.88, React 19.3, TypeScript, Expo Router).
 
 ## What's the same as the website, and why
 
@@ -8,7 +8,7 @@ Consistency with the website and the backend is a hard requirement, because both
 
 | | How it stays in step |
 |---|---|
-| **Content** | `scripts/extract-content.mjs` copies the puzzles, repertoire, traps, lessons, encyclopedia and 24-week plan out of `../index.html`. Nothing is edited by hand. |
+| **Content** | `scripts/extract-content.mjs` copies the puzzles, repertoire, traps, lessons, encyclopedia and the three roads' 24-week plans out of `../index.html`. Nothing is edited by hand. |
 | **Engine** | The same Stockfish 19 light build from `../engine`, packed into one offline page (`assets/engine/engine.html`) that runs in a hidden WebView. Refutations, find-the-move checks and endgame drills give the same answers as on the web. |
 | **Chess rules** | `src/lib/chess.ts` is a line-for-line port of the web core, including its tolerant SAN parsing. |
 | **Progress format** | `src/lib/progress.ts` (`blank`, `migrate`, `mergeState`) and `src/lib/training.ts` are ports of the web code: task keys, spaced-repetition intervals, Elo, review boxes, carry-over rules and "reset wins". |

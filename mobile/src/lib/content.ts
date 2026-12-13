@@ -14,23 +14,27 @@ export type Section =
   | { type: 'sets'; label: string; sets: string[] }
 export interface Lesson { id: string; title: string; sections: Section[] }
 export interface Week { title: string; sets: string[]; study: [string, string][]; cp: string }
+/** A road. themeMin: theme puzzles start at this rating. tc: time controls for the game sessions and the long-game session. */
+export interface Course { id: string; name: string; from: string; desc: string; tc: [string, string]; themeMin?: number }
 /** [name, first-move group, moves, row indexes] */
 export type Feat = [string, string, string, number[]]
 /** [eco code, name, moves] */
 export type EcoRow = [string, string, string]
 
-const C = core as unknown as { openings: Line[]; traps: Line[]; mid: Lesson[]; end: Lesson[]; alts: Record<string, [number, string[]][]>; puzzles: Record<string, Puzzle[]> }
+const C = core as unknown as { openings: Line[]; traps: Line[]; basics: Lesson[]; mid: Lesson[]; end: Lesson[]; alts: Record<string, [number, string[]][]>; puzzles: Record<string, Puzzle[]> }
 const S = statics as unknown as {
   THEMES: Record<string, [string, string, string]>
   THEME_GROUPS: [string, string[]][]
   OPENING_SETS: Record<string, string>
   OPENING_NAMES: [string, string, string][]
-  PLAN: Week[]
+  PLANS: Record<string, Week[]>
+  COURSES: Course[]
   FEAT_IDEAS: string[]
 }
 
 export const OPENINGS = C.openings
 export const TRAPS = C.traps
+export const BASICS = C.basics
 export const MID = C.mid
 export const END = C.end
 export const ALTS = C.alts
@@ -38,15 +42,19 @@ export const THEMES = S.THEMES
 export const THEME_GROUPS = S.THEME_GROUPS
 export const OPENING_SETS = S.OPENING_SETS
 export const OPENING_NAMES = S.OPENING_NAMES
-export const PLAN = S.PLAN
+/** One 24-week plan per road, keyed by course id ('1600', '2000', '2400'). The road you are on: curPlan() in training.ts. */
+export const PLANS = S.PLANS
+export const COURSES = S.COURSES
+/** Road to 2000's plan (its week-21 checkpoint names the mating patterns of that week). */
+export const PLAN = PLANS['2000']
 export const FEAT_IDEAS = S.FEAT_IDEAS
-export const WEEKS = PLAN.length
+export const WEEKS = 24
 export const SESSIONS = WEEKS * 7
 
 export const LINES: Record<string, Line> = {}
 ;[...OPENINGS, ...TRAPS].forEach((l) => (LINES[l.id] = l))
 export const LESSONS: Record<string, Lesson> = {}
-;[...MID, ...END].forEach((l) => (LESSONS[l.id] = l))
+;[...BASICS, ...MID, ...END].forEach((l) => (LESSONS[l.id] = l))
 
 // Puzzle sets. The encyclopedia's opening puzzles ("feat0", "feat1" …) are added when it loads.
 export const SETS: Record<string, Puzzle[]> = { ...C.puzzles }

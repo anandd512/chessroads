@@ -82,6 +82,10 @@ try {
     for (const id of ['cc:1', 'li:2', 'pgn:3']) if (rand(2)) S.ig[id] = rand(2) ? { id, t: now + rand(1e6), an: 1, blun: rand(4) } : { id, t: now + rand(1e6), an: 0, fm: 'e4 e5' }
     for (const id of ['me:cc:1:9', 'me:li:2:12']) if (rand(2)) S.mine[id] = { f: '8/8/8/8/8/8/8/8 w - - 0 1', m: 'e2e4 e7e5', t: now + rand(1e6) }
     for (const k of ['0', '1', '5']) if (rand(2)) S.cp[k] = now + rand(1e6)
+    // roads: the active course, and places parked on the shelf (sometimes malformed, sometimes the active course too)
+    if (rand(3)) S.course = ['1600', '2000', '2400'][rand(3)]; else delete S.course
+    for (const k of ['1600', '2000', '2400']) if (rand(3) === 0) S.shelf[k] = rand(6) ? { plan: { idx: rand(30), tasks: { ['3:0:rated:']: rand(5) }, carry: [], log: [{ idx: rand(20), t: now + rand(1e6), carried: 0 }] }, cp: rand(2) ? { '2': now + rand(1e6) } : undefined } : { cp: {} }
+    if (rand(10) === 0) S.shelf = rand(2) ? undefined : 'x'
     return S
   }
   for (let i = 0; i < 2000; i++) {
@@ -90,6 +94,17 @@ try {
     deepStrictEqual(JSON.parse(JSON.stringify(A.migrate(x))), JSON.parse(JSON.stringify(W.migrate(x))), 'migrate differs')
   }
   console.log('✓ migrate() and mergeState() identical over 2,000 random documents')
+  // Two devices on different roads: each road keeps its own place and checkpoints after a merge.
+  {
+    const phone = W.blank(); phone.course = '1600'; phone.setAt = now + 10; phone.updatedAt = now + 10; phone.plan.idx = 20; phone.cp = { 0: now }; phone.shelf = { 2000: { plan: { idx: 50, tasks: {}, carry: [], log: [] }, cp: { 3: now } } }
+    const web = W.blank(); web.course = '2000'; web.setAt = now + 1; web.updatedAt = now + 20; web.plan.idx = 60; web.cp = { 7: now + 5 }
+    for (const M of [A.mergeState(phone, web), W.mergeState(phone, web), A.mergeState(web, phone)]) {
+      ok(M.course === '1600' && M.plan.idx === 20 && M.cp[0] === now, 'active road follows the latest deliberate switch')
+      ok(M.shelf['2000'].plan.idx === 60 && M.shelf['2000'].cp[3] === now && M.shelf['2000'].cp[7] === now + 5, 'the other road keeps its furthest place and all its checkpoints')
+      ok(!M.shelf['1600'], 'the active road is not also on the shelf')
+    }
+    console.log('✓ each road keeps its own place when devices on different roads merge')
+  }
 
   // 4. "Your games" analysis core: the website's (run in a sandbox) and the app's (gamecore.ts) on the same inputs.
   const gw = vm.createContext({ D })

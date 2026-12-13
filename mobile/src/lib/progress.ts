@@ -10,12 +10,14 @@ export const DAY = 864e5
 export interface PuzRec { ok: boolean; n: number; first?: boolean }
 export interface LineRec { learned: boolean; perfect: number; fails: number; due: number; side?: 'w' | 'b'; t?: number }
 export interface LessonRec { done: number[]; complete: boolean }
-export interface Task { k: string; ref?: string; n?: number; tc?: string; study?: boolean; carried?: boolean; ci?: number; key: string }
+/** min: a theme task's starting puzzle rating (Road to 2400). */
+export interface Task { k: string; ref?: string; n?: number; tc?: string; min?: number; study?: boolean; carried?: boolean; ci?: number; key: string }
 export interface CarryTask { k: string; ref?: string; study: true; n?: number }
 export interface Plan {
   idx: number; tasks: Record<string, number>; carry: CarryTask[]; log: { idx: number; t: number; carried: number }[]
   sPuz?: number; sOk?: number; sR?: number | null
 }
+export interface CourseState { plan: Plan; cp: Record<string, number> }
 export interface Progress {
   set: { sound: boolean; auto: boolean; calc: boolean; [k: string]: unknown }
   puz: Record<string, PuzRec>
@@ -35,8 +37,10 @@ export interface Progress {
   ig: Record<string, Record<string, unknown> & { an?: number }>
   /** Personal puzzles built from mistakes in imported games. */
   mine: Record<string, Record<string, unknown>>
-  /** Week index → when its checkpoint was first passed. */
+  /** Week index → when its checkpoint was first passed (for the course you are on). */
   cp: Record<string, number>
+  /** Courses you aren't on keep their place here: shelf[course] = { plan, cp }. */
+  shelf: Record<string, CourseState>
   resetAt: number
   doneTasks: Record<string, number>
   course?: string
@@ -52,7 +56,7 @@ export interface Progress {
 }
 
 export function blank(): Progress {
-  return { set: { sound: true, auto: false, calc: false }, puz: {}, setPos: {}, rating: 1500, rcount: 0, rhist: [], review: {}, lines: {}, lessons: {}, items: {}, plan: { idx: 0, tasks: {}, carry: [], log: [] }, games: [], resetAt: 0, imp: null, ig: {}, mine: {}, cp: {}, doneTasks: {} }
+  return { set: { sound: true, auto: false, calc: false }, puz: {}, setPos: {}, rating: 1500, rcount: 0, rhist: [], review: {}, lines: {}, lessons: {}, items: {}, plan: { idx: 0, tasks: {}, carry: [], log: [] }, games: [], resetAt: 0, imp: null, ig: {}, mine: {}, cp: {}, shelf: {}, doneTasks: {} }
 }
 
 // Encyclopedia progress used to be keyed by ECO code + name. Map old keys to the per-line, per-colour keys.
@@ -61,6 +65,8 @@ function ecoOldIndex() {
   if (!ECO_OLD) { ECO_OLD = {}; eco().rows.forEach((r, i) => { const k = 'eco|' + r[0] + '|' + r[1]; (ECO_OLD![k] = ECO_OLD![k] || []).push(i) }) }
   return ECO_OLD
 }
+
+const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
 
 export function migrate(input: unknown): Progress {
   const S = Object.assign(blank(), (input as object) || {}) as Progress
@@ -87,11 +93,33 @@ export function migrate(input: unknown): Progress {
       : Object.assign({}, rec, { side })
   }
   if (S.plan.carry && S.plan.carry.length > MAX_CARRY) S.plan.carry = S.plan.carry.slice(-MAX_CARRY)
+  // Courses you aren't on keep their place in the shelf.
+  const sh: Record<string, CourseState> = {}
+  for (const [k, x] of Object.entries(S.shelf && typeof S.shelf === 'object' ? S.shelf : {})) if (k !== S.course && x) sh[k] = { plan: Object.assign({ idx: 0, tasks: {}, carry: [], log: [] }, x.plan || {}), cp: x.cp || {} }
+  S.shelf = sh
   S.schema = SCHEMA
   return S
 }
 
-const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
+/** Every course's place in its plan, from one copy: the active course plus the shelf. */
+function coursesOf(S: Progress): Record<string, CourseState> {
+  const o: Record<string, CourseState> = {}
+  for (const [k, v] of Object.entries(S.shelf)) o[k] = v
+  o[S.course!] = { plan: S.plan, cp: S.cp }
+  return o
+}
+/** One course's place, merged from the newer copy (n) and the older (o); either may be missing. */
+function mergeCourse(n: CourseState | undefined, o: CourseState | undefined): CourseState {
+  if (!n || !o) return clone((n || o)!)
+  let P = clone(n.plan)
+  if ((o.plan.idx || 0) > (P.idx || 0)) P = clone(o.plan)
+  else if (o.plan.idx === P.idx) { for (const [k, v] of Object.entries(o.plan.tasks || {})) P.tasks[k] = Math.max(P.tasks[k] || 0, v) }
+  const seen = new Set<string>()
+  P.log = [...(n.plan.log || []), ...(o.plan.log || [])].filter((x) => { const k = x.idx + '_' + x.t; if (seen.has(k)) return false; seen.add(k); return true }).sort((x, y) => x.t - y.t)
+  const cp = Object.assign({}, n.cp); for (const [k, v] of Object.entries(o.cp || {})) cp[k] = cp[k] ? Math.min(cp[k], v) : v
+  return { plan: P, cp }
+}
+
 
 export function mergeState(A: unknown, B: unknown): Progress {
   const a = migrate(A), b = migrate(B)
@@ -114,12 +142,10 @@ export function mergeState(A: unknown, B: unknown): Progress {
   // Imported games, personal puzzles and passed checkpoints are kept from both copies; the linked account follows the latest change.
   for (const [id, o] of Object.entries(older.ig || {})) { const n = M.ig[id]; if (!n || (!n.an && o.an)) M.ig[id] = o }
   for (const [id, o] of Object.entries(older.mine || {})) if (!M.mine[id]) M.mine[id] = o
-  for (const [k, v] of Object.entries(older.cp || {})) M.cp[k] = M.cp[k] ? Math.min(M.cp[k], v) : v
   { const ia = (a.imp && a.imp.at) || 0, ib = (b.imp && b.imp.at) || 0; M.imp = (ib > ia ? b.imp : ia > ib ? a.imp : (newer.imp || older.imp)) || null }
-  if ((older.plan.idx || 0) > (M.plan.idx || 0)) M.plan = clone(older.plan)
-  else if (older.plan.idx === M.plan.idx) { for (const [k, v] of Object.entries(older.plan.tasks || {})) M.plan.tasks[k] = Math.max(M.plan.tasks[k] || 0, v) }
-  const seen = new Set<string>()
-  M.plan.log = [...(a.plan.log || []), ...(b.plan.log || [])].filter((x) => { const k = x.idx + '_' + x.t; if (seen.has(k)) return false; seen.add(k); return true }).sort((x, y) => x.t - y.t)
+  // Plans and checkpoints merge course by course, so a road you switched away from on one device isn't mixed into another.
+  const cn = coursesOf(newer), co = coursesOf(older), per: Record<string, CourseState> = {}
+  for (const k of new Set([...Object.keys(cn), ...Object.keys(co)])) per[k] = mergeCourse(cn[k], co[k])
   const rs = new Set<number>()
   M.rhist = [...a.rhist, ...b.rhist].filter((x) => { if (rs.has(x[0])) return false; rs.add(x[0]); return true }).sort((x, y) => x[0] - y[0]).slice(-400)
   // An earned puzzle rating beats a guessed one; between two earned ratings the most recent rated puzzle wins.
@@ -129,6 +155,7 @@ export function mergeState(A: unknown, B: unknown): Progress {
   // Settings and course follow whichever copy changed them on purpose most recently.
   const sa = a.setAt || 0, sb = b.setAt || 0, sset = sb > sa ? b : sa > sb ? a : newer
   M.set = Object.assign({}, sset.set); M.course = sset.course; M.setAt = Math.max(sa, sb)
+  const cur = per[M.course!] || { plan: { idx: 0, tasks: {}, carry: [], log: [] }, cp: {} }; delete per[M.course!]; M.plan = cur.plan; M.cp = cur.cp; M.shelf = per
   M.rcount = Math.max(a.rcount || 0, b.rcount || 0); M.welcomed = !!(a.welcomed || b.welcomed)
   M.seenVersion = newer.seenVersion || older.seenVersion; M.updatedAt = Math.max(a.updatedAt || 0, b.updatedAt || 0)
   return M

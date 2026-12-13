@@ -65,7 +65,7 @@ function Shell() {
         {/* A full-height card modal, not a form sheet: a 62% sheet plus the keyboard opening during its animation left the content blank. */}
         <Stack.Screen name="signin" options={{ presentation: 'modal', headerShown: true, title: '' }} />
         <Stack.Screen name="summary" options={{ presentation: 'fullScreenModal', headerShown: false, gestureEnabled: false }} />
-        <Stack.Screen name="road" options={{ title: 'The 24-week road' }} />
+        <Stack.Screen name="road" options={{ title: 'Your road' }} />
         <Stack.Screen name="about" options={{ title: 'About' }} />
         <Stack.Screen name="board" options={{ title: 'Board' }} />
         <Stack.Screen name="games" options={{ title: 'Your games' }} />
