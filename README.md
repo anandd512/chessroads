@@ -4,6 +4,15 @@
 
 ▶ **Play it:** https://anandd512.github.io/chessroads/
 
+The case study: [ananddeshpande.in/projects/chessroads](https://ananddeshpande.in/projects/chessroads/)
+
+![A forks puzzle in ChessRoads after a wrong move. A red arrow shows the opponent's reply, and the coach says "Not the move. Your opponent replies Kxf2, and you come out about 4 pawns down."](docs/screenshots/cover.webp)
+
+| | |
+| --- | --- |
+| ![The Your games screen in ChessRoads. Imported games from Chess.com and Lichess, with a diagnosis that names the biggest leak ("left material hanging") and a button to practise it, and an openings check that says "You left your Italian Game line at move 7".](docs/screenshots/games.webp)<br><sub>Import your games, and ChessRoads names your biggest weakness and where you left your opening preparation.</sub> | ![A puzzle built from the player's own game. The coach says "Solved first try. In your game you played Nbd2. Bh4 was stronger, by about 4.2 pawns."](docs/screenshots/mine.webp)<br><sub>Mistakes from your own games come back as puzzles until you solve them cleanly.</sub> |
+| ![Learning the Giuoco Piano in ChessRoads. A green arrow shows the next move, and a note explains that Black mirrors you with Bc5.](docs/screenshots/line.webp)<br><sub>Every opening move comes with a reason, so you learn plans rather than memorise moves.</sub> | ![The Today screen in dark mode on Week 1 of the Road to 2000. An Up next card offers the rated puzzles, 4 of 10 done, with a Continue button. Below it are today's three tasks, the first ticked off, and this week's goal of one blunder or fewer per game.](docs/screenshots/today.webp)<br><sub>Open it and do what’s next. The plan remembers where you are.</sub> |
+
 ---
 
 ## Why ChessRoads
