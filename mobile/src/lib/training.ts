@@ -70,6 +70,20 @@ export const repertoireMastered = () => OPENINGS.filter((l) => lineMastery(l.id)
 /** The road you are on. Each course has its own 24-week plan; PR().plan and PR().cp hold your place in it. */
 export function course(): Course { const id = PR().course; return COURSES.find((c) => c.id === id) || COURSES[1] }
 export function curPlan(): Week[] { return PLANS[course().id] }
+/** What the current road's plan uses, in plan order: "now" is weeks 1 to the current week, "later" the weeks after it. Same as the website. */
+export interface RoadItems { sets: string[]; lines: string[]; lessons: string[] }
+export function roadUse(): { now: RoadItems; later: RoadItems; all: RoadItems; week: number } {
+  const cur = Math.min(Math.floor(PR().plan.idx / 7), 23), P = curPlan()
+  const pick = (from: number, to: number): RoadItems => {
+    const r: RoadItems = { sets: [], lines: [], lessons: [] }; const add = (a: string[], x?: string) => { if (x && !a.includes(x)) a.push(x) }
+    for (const w of P.slice(from, to)) { w.sets.forEach((s) => add(r.sets, s)); for (const [t, x] of w.study) { if (t === 'line' || t === 'drill') add(r.lines, x); if (t === 'lesson') add(r.lessons, x) } }
+    return r
+  }
+  const now = pick(0, cur + 1), all = pick(0, 24)
+  const later: RoadItems = { sets: all.sets.filter((x) => !now.sets.includes(x)), lines: all.lines.filter((x) => !now.lines.includes(x)), lessons: all.lessons.filter((x) => !now.lessons.includes(x)) }
+  return { now, later, all, week: cur + 1 }
+}
+export const firstSentence = (t: string) => t.split('. ')[0].replace(/\.$/, '') + '.'
 export function hasPlanProgress() { const S = PR(); return S.plan.idx > 0 || Object.values(S.shelf).some((k) => k.plan.idx > 0) }
 /** Switching roads parks your place (plan and checkpoints) on the shelf, so you can come back to it later. Same as the website. */
 export function switchCourse(id: string) {
@@ -130,10 +144,10 @@ export function lessonTaskOpen(id: string) { return !planComplete() && curSessio
 
 export function taskLabel(t: Pick<Task, 'k' | 'ref' | 'n' | 'tc'>): [string, string] {
   switch (t.k) {
-    case 'theme': return [`${t.n} ${THEMES[t.ref!][0].toLowerCase()} puzzles`, 'Tactics theme of the week']
-    case 'rated': return [`${t.n} rated puzzles`, 'Adaptive difficulty']
+    case 'theme': return [`${t.n} ${THEMES[t.ref!][0].toLowerCase()} puzzles`, firstSentence(THEMES[t.ref!][1])]
+    case 'rated': return [`${t.n} rated puzzles`, 'Picked for your level']
     case 'review': return ['Re-solve missed puzzles', 'Up to 10 from your review queue']
-    case 'game': return [`Play one ${t.tc} rapid game, then review it`, 'Find your mistake before checking the engine']
+    case 'game': return [`Play one ${t.tc} game, then import it`, 'On Chess.com or Lichess. ChessRoads finds your mistakes']
     case 'line': return ['Learn: ' + LINES[t.ref!].title, LINES[t.ref!].group]
     case 'drill': return ['Drill from memory: ' + LINES[t.ref!].title, LINES[t.ref!].group]
     case 'lesson': return [LESSONS[t.ref!].title, t.ref!.startsWith('fd') ? 'Foundations lesson' : t.ref!.startsWith('mg') ? 'Middlegame lesson' : 'Endgame lesson']

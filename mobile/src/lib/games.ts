@@ -108,8 +108,8 @@ const MCAT: Record<string, [string, string, string, Act[1]]> = {
   tactic: ['Missed a winning tactic', 'A capture or check that won material, which you didn’t play.', 'Practise: rated puzzles', () => router.push({ pathname: '/puzzles', params: { kind: 'rated' } })],
   mateAllowed: ['Allowed a mating attack', 'Moves that let your opponent force mate.', 'Practise: mate in 2', toSet('mateIn2')],
   mateMissed: ['Missed a mate', 'You had a forced mate and played something else.', 'Practise: mate in 2', toSet('mateIn2')],
-  endgame: ['Endgame technique', 'Mistakes once most of the pieces were off the board.', 'Open the endgame lessons', () => router.navigate('/lessons')],
-  opening: ['Opening mistakes', 'Costly moves in the first ten moves.', 'Open your openings', () => router.navigate('/openings')],
+  endgame: ['Endgame technique', 'Mistakes once most of the pieces were off the board.', 'Open the endgame lessons', () => router.navigate({ pathname: '/train', params: { tab: 'lessons' } })],
+  opening: ['Opening mistakes', 'Costly moves in the first ten moves.', 'Open your openings', () => router.navigate({ pathname: '/train', params: { tab: 'openings' } })],
   plan: ['Positional mistakes', 'Moves that gave ground slowly, without a tactic.', 'Lesson: piece activity', () => router.push({ pathname: '/lesson/[id]', params: { id: 'mg-activity' } })],
 }
 export function leakInfo(key: string): { name: string; desc: string; act: Act | null } {
@@ -127,7 +127,7 @@ export function timeSummary() {
   const L = igList().filter((g) => g.an && g.tm).slice(0, 10); if (!L.length) return null; const T = L.map((g) => g.tm!)
   const S = { n: L.length, ms: sumOf(T, 'ms'), tt: sumOf(T, 'tt'), fast: sumOf(T, 'fast'), avg: avgOf(T, 'avg') || 0, open: avgOf(T, 'open') || 0, to: L.filter((g) => g.to).length, msp: null as number | null, tip: { h: '', t: '', act: null as Act | null } }
   S.msp = S.ms ? T.reduce((a, t) => a + t.msp * t.ms, 0) / S.ms : null
-  const drill: Act = ['Open your openings', () => router.navigate('/openings')]
+  const drill: Act = ['Open your openings', () => router.navigate({ pathname: '/train', params: { tab: 'openings' } })]
   S.tip = S.ms >= 3 && S.tt / S.ms >= 0.4 ? { h: 'Time trouble is costing you', t: `${S.tt} of your ${S.ms} mistakes came with less than a tenth of your clock left. Play the opening from memory to bank time for the critical moments.`, act: drill }
     : S.ms >= 3 && S.fast / S.ms >= 0.4 ? { h: 'Slow down on the moves that matter', t: `${S.fast} of your ${S.ms} mistakes were played in under 5 seconds with time to spare. When the position is sharp, run the blunder check before you move.`, act: ['Lesson: the thinking routine', () => router.push({ pathname: '/lesson/[id]', params: { id: 'mg-think' } })] }
       : S.open >= 0.35 ? { h: 'The opening eats your clock', t: `You spend ${Math.round(S.open * 100)}% of your time on the first 10 moves. Knowing your lines well lets you play them quickly.`, act: drill }
@@ -180,7 +180,7 @@ const CK = {
     if (a.length < min) return { st: 'todo', d: `${a.length} of ${min} ${THEMES[k][0].toLowerCase()} puzzles tried. Then ${Math.round(rate * 100)}% first try passes.`, act }
     return { st: ok / a.length >= rate ? 'pass' : 'todo', d: `${Math.round(ok / a.length * 100)}% of ${a.length} ${THEMES[k][0].toLowerCase()} puzzles solved first try. Target ${Math.round(rate * 100)}%.`, act }
   },
-  games: (min: number, fn: (L: GameRec[]) => CpStatus) => (wi: number): CpStatus => { const L = gamesInWeek(wi); if (L.length < min) return { st: 'need', d: `Import at least ${min} games played this week (${L.length} so far).`, act: ACT_IMPORT }; return fn(L) },
+  games: (min: number, fn: (L: GameRec[]) => CpStatus) => (wi: number): CpStatus => { const L = gamesInWeek(wi); if (L.length < min) return { st: 'need', d: `Play ${min} games this week, then import them (${L.length} so far).`, act: ACT_IMPORT }; return fn(L) },
   blunders: (max: number) => CK.games(3, (L) => { const b = avgOf(L, 'blun') || 0; return { st: b <= max ? 'pass' : 'todo', d: `${b.toFixed(1)} blunders per game in ${L.length} games this week. Target: ${max} or fewer.`, act: ['Lesson: the thinking routine', () => router.push({ pathname: '/lesson/[id]', params: { id: 'mg-think' } })] } }),
   total: (max: number) => CK.games(3, (L) => { const n = sumOf(L, 'blun'); return { st: n <= max ? 'pass' : 'todo', d: `${n} blunder${n === 1 ? '' : 's'} in ${L.length} games this week. Target: at most ${max}.`, act: ['Lesson: calculation', () => router.push({ pathname: '/lesson/[id]', params: { id: 'mg-calc' } })] } }),
   oneMove: () => CK.games(3, (L) => { const n = sumOf(L, 'ob'); return { st: n ? 'todo' : 'pass', d: n ? `${n} one-move blunder${n > 1 ? 's' : ''} in ${L.length} games this week.` : `No one-move blunders in ${L.length} games this week.`, act: ['Practise: hanging pieces', toSet('hangingPiece')] } }),
@@ -302,8 +302,8 @@ export function skillProfile(): Skill[] {
   const weakest = th.length >= 2 ? th[th.length - 1][0] : null
   return [
     { name: 'Tactics', val: S.rcount ? ratingText() : '–', unit: 'puzzle rating', tr: dT == null ? 0 : Math.sign(dT), trTxt: dT == null ? '' : `${dT >= 0 ? '+' : ''}${dT} in 30 days`, sub: weakest ? `Strongest: ${THEMES[th[0][0]][0]}. Weakest: ${THEMES[weakest][0]}.` : 'Solve 5 puzzles in a few themes to see your strongest and weakest.', act: weakest ? ['Practise: ' + THEMES[weakest][0].toLowerCase(), toSet(weakest)] : ACT_RATED },
-    { name: 'Openings', val: `${mastered}/${OPENINGS.length}`, unit: 'lines mastered', meter: mastered / OPENINGS.length, tr: R.depth != null && R.prev != null ? Math.sign(R.depth - R.prev) : 0, trTxt: R.prev != null ? `was move ${Math.round(R.prev)}` : '', sub: R.depth != null ? `In real games you stay in your repertoire to about move ${Math.round(R.depth)}.` : 'Import games to see how far your repertoire holds in real play.', act: ['Openings', () => router.navigate('/openings')] },
-    { name: 'Endgames', val: `${dOk}/${drills.length}`, unit: 'drills passed', meter: dOk / drills.length, tr: 0, trTxt: '', sub: 'Drills against Stockfish: mates, king and pawn, the Lucena and the Philidor.', act: ['Endgame lessons', () => router.navigate('/lessons')] },
+    { name: 'Openings', val: `${mastered}/${OPENINGS.length}`, unit: 'lines mastered', meter: mastered / OPENINGS.length, tr: R.depth != null && R.prev != null ? Math.sign(R.depth - R.prev) : 0, trTxt: R.prev != null ? `was move ${Math.round(R.prev)}` : '', sub: R.depth != null ? `In real games you stay in your repertoire to about move ${Math.round(R.depth)}.` : 'Import games to see how far your repertoire holds in real play.', act: ['Openings', () => router.navigate({ pathname: '/train', params: { tab: 'openings' } })] },
+    { name: 'Endgames', val: `${dOk}/${drills.length}`, unit: 'drills passed', meter: dOk / drills.length, tr: 0, trTxt: '', sub: 'Drills against Stockfish: mates, king and pawn, the Lucena and the Philidor.', act: ['Endgame lessons', () => router.navigate({ pathname: '/train', params: { tab: 'lessons' } })] },
     { name: 'Your games', val: b1 == null ? '–' : b1.toFixed(1), unit: 'blunders per game', tr: b1 != null && b0 != null ? Math.sign(b0 - b1) : 0, trTxt: b0 != null ? `was ${b0.toFixed(1)}` : '', sub: conv.length ? `Won ${cw} of ${conv.length} games where you were clearly better.` : an.length ? 'Converting won positions shows up here once you have some.' : 'Import your games to measure real play.', act: an.length ? ['Your games', () => router.push('/games')] : ACT_IMPORT },
   ]
 }

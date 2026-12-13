@@ -6,7 +6,7 @@ import { font, useTheme } from '@/ui/theme'
 import { useProgress } from '@/lib/store'
 import { dueReviews, dueLines } from '@/lib/training'
 
-// Same five sections as the website, in the same order.
+// Same four sections as the website, in the same order: Today, Train (tactics, openings, lessons), Progress, You.
 export default function TabsLayout() {
   const c = useTheme()
   useProgress()
@@ -24,10 +24,9 @@ export default function TabsLayout() {
       tabBarBadgeStyle: { backgroundColor: c.brass, color: c.onBrass, fontFamily: font.sansBold, fontSize: 11 },
     }}>
       <Tabs.Screen name="index" options={{ title: 'Today', tabBarIcon: icon('sun.horizon.fill') }} />
-      <Tabs.Screen name="openings" options={{ title: 'Openings', tabBarIcon: icon('book.closed.fill'), tabBarBadge: lines || undefined }} />
-      <Tabs.Screen name="tactics" options={{ title: 'Tactics', tabBarIcon: icon('bolt.fill'), tabBarBadge: reviews || undefined }} />
-      <Tabs.Screen name="lessons" options={{ title: 'Lessons', tabBarIcon: icon('graduationcap.fill') }} />
+      <Tabs.Screen name="train" options={{ title: 'Train', tabBarIcon: icon('bolt.fill'), tabBarBadge: lines + reviews || undefined }} />
       <Tabs.Screen name="progress" options={{ title: 'Progress', tabBarIcon: icon('chart.line.uptrend.xyaxis') }} />
+      <Tabs.Screen name="you" options={{ title: 'You', tabBarIcon: icon('person.crop.circle') }} />
     </Tabs>
   )
 }

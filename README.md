@@ -44,8 +44,8 @@ Pick the road that matches your rating. Each one is 24 weeks with a theme and a 
 
 ## What you train
 
-### Tactics: 54 themes, over 4,000 puzzles from real games
-Puzzles come from real games (the Lichess open database), grouped by motif: forks, pins, deflection, zwischenzug, back-rank mates, 17 named mating patterns, and endgame technique. Each set runs from easy to hard. Alongside the themes:
+### Tactics: about 5,000 puzzles from real games
+About 1,600 puzzles across 54 themes, 2,300 rated puzzles, and 1,200 from the main openings. All come from real games (the Lichess open database). The themes are grouped by motif: forks, pins, deflection, zwischenzug, back-rank mates, 17 named mating patterns, and endgame technique. Each set runs from easy to hard. Alongside the themes:
 - **Rated puzzles** adapt to your level (ratings about 1000–2500) and track a puzzle rating over time.
 - **Mistake review** brings back anything you missed until you solve it cleanly.
 - **Calculation mode** makes you play the whole line, including your opponent's replies, before checking.
@@ -96,12 +96,12 @@ Players rated roughly **1000–2200** online who want structure and steady progr
 ## Getting started
 
 1. Open **https://anandd512.github.io/chessroads/** in any modern browser.
-2. Pick your rating on the welcome card and press **Got it**. It sets your starting puzzle level and your road; you can switch roads any time from **Courses** at the bottom of Today.
+2. Answer one question, your rating, and ChessRoads recommends a road (you can pick another). Optionally link your Chess.com or Lichess username, then press **Start session 1**. You can switch roads any time from **Your road** on Today.
 3. Do today's session. Come back tomorrow for the next one.
 
-**Your progress** is saved automatically in the browser you use. To use it on several devices, open **Progress › Account › Sign in** and choose Microsoft or your email. With email, you type in a 6-digit code we send you; there is no password. Progress on each device is merged into your account, so nothing completed is lost. The same page shows when you last synced and every way you can sign in. You can add another email address or Microsoft account, download your data, sign out (and clear a shared computer) or delete your account. If you sign in on a browser that already has someone else's progress, ChessRoads asks before combining anything.
+**Your progress** is saved automatically in the browser you use. To use it on several devices, open **You › Account › Sign in** and choose Microsoft or your email. With email, you type in a 6-digit code we send you; there is no password. Progress on each device is merged into your account, so nothing completed is lost. The same page shows when you last synced and every way you can sign in. You can add another email address or Microsoft account, download your data, sign out (and clear a shared computer) or delete your account. If you sign in on a browser that already has someone else's progress, ChessRoads asks before combining anything.
 
-Without an account, use **Progress › Backup › Export progress** to keep a copy, then **Load progress file** on another device. Loading merges progress too.
+Without an account, use **You › Backup › Export progress** to keep a copy, then **Load progress file** on another device. Loading merges progress too.
 
 ---
 

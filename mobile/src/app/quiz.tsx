@@ -12,6 +12,7 @@ import { bump } from '@/lib/training'
 import { haptic } from '@/lib/device'
 import { sound } from '@/lib/sound'
 import { backToToday } from '@/lib/nav'
+import { taskHeader } from '@/ui/TaskHeader'
 
 function shuffle<T>(a: T[]): T[] { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
 interface Q { moves: string; answer: string; options: string[]; explain: string; title: string }
@@ -63,11 +64,11 @@ export default function Quiz() {
   }, [qi, qs]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const title = hard ? 'Name the variation' + (q.title ? ': ' + q.title : '') : 'Name that opening'
-  if (!qs.length) return <View style={{ flex: 1, backgroundColor: c.bg, padding: space.lg }}><Stack.Screen options={{ title }} /><Muted>Not enough named variations here for a quiz.</Muted></View>
+  if (!qs.length) return <View style={{ flex: 1, backgroundColor: c.bg, padding: space.lg }}><Stack.Screen options={{ title, ...taskHeader(title, q.task) }} /><Muted>Not enough named variations here for a quiz.</Muted></View>
   if (qi >= qs.length) {
     return (
       <View style={{ flex: 1, backgroundColor: c.bg }}>
-        <Stack.Screen options={{ title }} />
+        <Stack.Screen options={{ title, ...taskHeader(title, q.task) }} />
         <View style={{ padding: space.lg, gap: space.md }}>
           <T v="largeTitle">{`${score} / ${qs.length}`}</T>
           <Coach tone="good" verdict={score >= 8 ? 'Excellent recognition' : 'Keep going'}>{hard ? 'Variation names are hard – the ones you missed are worth learning from the list.' : 'Review the ones you missed – you will meet them in your games.'}</Coach>
@@ -83,7 +84,7 @@ export default function Quiz() {
   const cur = qs[qi]; const right = picked === cur.answer
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <Stack.Screen options={{ title }} />
+      <Stack.Screen options={{ title, ...taskHeader(title, q.task) }} />
       <ScrollView contentContainerStyle={{ paddingBottom: space.lg }}>
         <View style={{ paddingHorizontal: space.lg, paddingVertical: space.sm, flexDirection: 'row', justifyContent: 'space-between' }}>
           <Muted>{`Question ${qi + 1} of ${qs.length}`}</Muted><Muted>{`Score ${score}`}</Muted>

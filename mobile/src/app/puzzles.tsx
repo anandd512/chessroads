@@ -16,6 +16,7 @@ import { sound } from '@/lib/sound'
 import { choose, toast } from '@/lib/dialogs'
 import { backToToday } from '@/lib/nav'
 import { MINE_META, registerMine, shortDate } from '@/lib/games'
+import { taskHeader } from '@/ui/TaskHeader'
 
 type Mode = 'watch' | 'play' | 'wrong' | 'done' | 'calc' | 'empty'
 
@@ -185,7 +186,7 @@ export default function PuzzleScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <Stack.Screen options={{ title, headerRight: () => (
+      <Stack.Screen options={{ title, ...taskHeader(title, task), headerRight: () => (
         <Pressable onPress={options} accessibilityRole="button" accessibilityLabel="Puzzle options" hitSlop={10}><Icon name="slider.horizontal.3" size={20} /></Pressable>
       ) }} />
       <ScrollView contentContainerStyle={{ paddingBottom: space.lg }}>

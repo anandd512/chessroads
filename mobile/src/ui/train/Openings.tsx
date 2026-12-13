@@ -1,77 +1,72 @@
-// Openings: your repertoire first (it's what the plan trains), the encyclopedia and practice one tap away.
+// Train › Openings: your repertoire first (the lines your road has reached), the encyclopedia and practice one tap away.
 import React, { useMemo, useState } from 'react'
 import { Pressable, TextInput, View } from 'react-native'
 import { router } from 'expo-router'
-import { Page, T, Card, Tag, Pips, Button, Segmented, SectionTitle, Muted, Meter, Icon } from '@/ui/kit'
+import { T, Card, Tag, Button, Segmented, SectionTitle, Muted, Meter, Icon } from '@/ui/kit'
+import { More } from '@/ui/More'
+import { SetCard } from '@/ui/train/Tactics'
 import { font, space, useTheme } from '@/ui/theme'
 import { VarList, ecoMastery } from '@/ui/VarList'
 import { useProgress } from '@/lib/store'
-import { OPENINGS, OPENING_SETS, SETS, Line, eco, ECO_GROUPS, ecoGroup, fold, SYN, FEAT_IDEAS } from '@/lib/content'
+import { OPENINGS, LINES, Line, eco, ECO_GROUPS, ecoGroup, fold, SYN, FEAT_IDEAS } from '@/lib/content'
 import { moveText } from '@/lib/chess'
-import { dueLines, lineMastery, dueEco } from '@/lib/training'
+import { dueLines, lineMastery, dueEco, roadUse, course, curPlan } from '@/lib/training'
 
 type Tab = 'rep' | 'all' | 'practice'
 
-export default function Openings() {
+export function OpeningsBody() {
   const [tab, setTab] = useState<Tab>('rep')
   useProgress()
-  return (
-    <Page title="Openings" header={<View style={{ marginBottom: space.lg }}><Segmented value={tab} onChange={setTab} options={[['rep', 'My repertoire'], ['all', 'All openings'], ['practice', 'Practice']]} /></View>}>
-      {tab === 'rep' ? <Repertoire /> : tab === 'all' ? <Explorer /> : <Practice />}
-    </Page>
-  )
-}
-
-function Repertoire() {
-  const c = useTheme()
-  const groups = useMemo(() => { const g: Record<string, Line[]> = {}; OPENINGS.forEach((l) => (g[l.group] = g[l.group] || []).push(l)); return g }, [])
-  const due = dueLines().length
-  const S = useProgress()
   return (<>
-    <Muted>A compact set of lines built on plans, not memorisation. Learn a line once, then drill it until three clean runs; lines come back for review on a spaced schedule.</Muted>
-    <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.md, flexWrap: 'wrap' }}>
-      <Button kind={due ? 'primary' : 'secondary'} small icon="arrow.counterclockwise" title={`Review due (${due})`} onPress={() => router.push({ pathname: '/queue', params: { kind: 'due' } })} />
-      <Button small title="Opening traps" onPress={() => router.push('/traps')} />
-      <Button small title="Name that opening" onPress={() => router.push('/quiz')} />
-    </View>
-    {Object.entries(groups).map(([gname, lines]) => (
-      <View key={gname}>
-        <SectionTitle>{gname}</SectionTitle>
-        <View style={{ gap: space.sm }}>
-          {lines.map((l) => {
-            const r = S.lines[l.id]; const isDue = r && r.learned && r.due <= Date.now()
-            return (
-              <Card key={l.id} style={{ padding: space.md }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-                  <T v="callout" style={{ fontFamily: font.sansBold, flex: 1 }}>{l.title}</T>
-                  {isDue ? <Tag label="Due" tone="brass" /> : null}
-                  <Pips n={lineMastery(l.id)} />
-                </View>
-                <T v="footnote" color={c.muted} numberOfLines={2} style={{ fontVariant: ['tabular-nums'] }}>{moveText(l.moves.slice(0, 10).map((x) => x[0]), 0) + (l.moves.length > 10 ? ' …' : '')}</T>
-                <View style={{ flexDirection: 'row', gap: space.sm, marginTop: 2 }}>
-                  <Button small kind={r?.learned ? 'secondary' : 'primary'} title="Learn" onPress={() => router.push({ pathname: '/line', params: { id: l.id, mode: 'learn' } })} />
-                  <Button small kind={r?.learned ? 'primary' : 'secondary'} title="Drill" onPress={() => router.push({ pathname: '/line', params: { id: l.id, mode: 'drill' } })} />
-                </View>
-              </Card>
-            )
-          })}
-        </View>
-      </View>
-    ))}
-    <SectionTitle>Opening puzzle sets</SectionTitle>
-    <Muted style={{ marginBottom: space.sm }}>Real positions from games in these openings – the tactics that typically appear.</Muted>
-    <View style={{ gap: space.sm }}>
-      {Object.entries(OPENING_SETS).map(([k, n]) => <SetCard key={k} k={k} name={n} />)}
-    </View>
+    <View style={{ marginBottom: space.lg }}><Segmented value={tab} onChange={setTab} options={[['rep', 'My repertoire'], ['all', 'All openings'], ['practice', 'Practice']]} /></View>
+    {tab === 'rep' ? <Repertoire /> : tab === 'all' ? <Explorer /> : <Practice />}
   </>)
 }
 
-function SetCard({ k, name }: { k: string; name: string }) {
-  const c = useTheme(); const S = useProgress(); const list = SETS[k] || []; const n = list.filter((p) => S.puz[p[0]]).length
+function Repertoire() {
+  const U = roadUse(), C = course(), due = dueLines().length
+  const pick = (ids: string[]) => ids.map((id) => LINES[id]).filter((l) => l && OPENINGS.includes(l))
+  const now = pick(U.now.lines), later = pick(U.later.lines), rest = OPENINGS.filter((l) => !U.all.lines.includes(l.id))
+  const firstWeek = curPlan().findIndex((w) => w.study.some(([t]) => t === 'line' || t === 'drill')) + 1
+  return (<>
+    <Muted>A compact repertoire built on plans, not memorisation. Learn a line once, then drill it from memory; three clean drills master it, and lines come back for review.</Muted>
+    <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.md, flexWrap: 'wrap' }}>
+      <Button kind={due ? 'primary' : 'secondary'} small icon="arrow.counterclockwise" disabled={!due} title={due ? `Review due lines (${due})` : 'No lines due'} onPress={() => router.push({ pathname: '/queue', params: { kind: 'due' } })} />
+      <Button small title="Opening traps" onPress={() => router.push('/traps')} />
+      <Button small title="Name that opening" onPress={() => router.push('/quiz')} />
+    </View>
+    <SectionTitle>{U.week > 1 ? 'Your road so far' : 'This week'}</SectionTitle>
+    {now.length ? <Grouped lines={now} /> : <Muted>{`Your first repertoire line comes in week ${firstWeek}. To start early, open “Later on ${C.name}”.`}</Muted>}
+    {later.length ? <More label={`Later on ${C.name} (${later.length})`}><Grouped lines={later} /></More> : null}
+    {rest.length ? <More label={`Everything else (${rest.length})`}><Grouped lines={rest} /></More> : null}
+  </>)
+}
+
+function Grouped({ lines }: { lines: Line[] }) {
+  const g: Record<string, Line[]> = {}; lines.forEach((l) => (g[l.group] = g[l.group] || []).push(l))
+  return (<>{Object.entries(g).map(([gname, ls]) => (
+    <View key={gname} style={{ gap: space.sm, marginTop: space.sm }}>
+      <T v="headline">{gname}</T>
+      {ls.map((l) => <LineCard key={l.id} l={l} />)}
+    </View>
+  ))}</>)
+}
+
+/** One line: the first moves and one button that does the right thing (Learn if new, Drill if learned, Review if due). */
+function LineCard({ l }: { l: Line }) {
+  const c = useTheme(); const S = useProgress(); const r = S.lines[l.id]
+  const learned = !!r?.learned, isDue = learned && r.due <= Date.now(), mt = lineMastery(l.id)
   return (
-    <Card style={{ padding: space.md }} onPress={() => router.push({ pathname: '/puzzles', params: { kind: 'set', set: k, title: name } })} accessibilityLabel={`${name} puzzles, ${n} of ${list.length} tried`}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T v="callout" style={{ fontFamily: font.sansBold }}>{name}</T><Tag label={`${n}/${list.length}`} /></View>
-      <Meter f={n / Math.max(1, list.length)} color={c.brass} />
+    <Card style={{ padding: space.md }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+        <T v="callout" style={{ fontFamily: font.sansBold, flex: 1 }}>{l.title}</T>
+        {isDue ? <Tag label="Due" tone="brass" /> : null}
+      </View>
+      <T v="footnote" color={c.muted} numberOfLines={2} style={{ fontVariant: ['tabular-nums'] }}>{moveText(l.moves.slice(0, 10).map((x) => x[0]), 0) + (l.moves.length > 10 ? ' …' : '')}</T>
+      <View style={{ flexDirection: 'row', gap: space.sm, marginTop: 2, alignItems: 'center' }}>
+        <Button small kind={learned && !isDue ? 'secondary' : 'primary'} title={learned ? (isDue ? 'Review' : 'Drill') : 'Learn'} onPress={() => router.push({ pathname: '/line', params: { id: l.id, mode: learned ? 'drill' : 'learn' } })} />
+        <Muted style={{ fontSize: 13 }}>{learned ? `${mt} of 3 clean drills` : 'Not learned yet'}</Muted>
+      </View>
     </Card>
   )
 }

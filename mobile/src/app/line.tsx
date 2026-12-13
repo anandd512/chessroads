@@ -5,6 +5,7 @@ import { Stack, useLocalSearchParams } from 'expo-router'
 import { OpeningTrainer } from '@/ui/OpeningTrainer'
 import { useTheme } from '@/ui/theme'
 import { LINES, ecoLine, Side } from '@/lib/content'
+import { taskHeader } from '@/ui/TaskHeader'
 
 export default function LineScreen() {
   const c = useTheme()
@@ -15,7 +16,7 @@ export default function LineScreen() {
   if (!line) return null
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <Stack.Screen options={{ title: line.title }} />
+      <Stack.Screen options={{ title: line.title, ...taskHeader(line.title, q.task) }} />
       <OpeningTrainer key={run} line={line} mode={mode} task={q.task} onMode={(m) => { setMode(m); setRun((n) => n + 1) }} />
     </View>
   )

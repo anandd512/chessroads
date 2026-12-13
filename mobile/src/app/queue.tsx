@@ -12,6 +12,7 @@ import { LINES, Line, eco, ecoId, ecoLine, ecoSideOK, plies, Side } from '@/lib/
 import { PR } from '@/lib/store'
 import { dueLines, dueEco, bump, lineMastery } from '@/lib/training'
 import { backToToday } from '@/lib/nav'
+import { taskHeader } from '@/ui/TaskHeader'
 
 function pickPractice(idxs: number[], count: number, side: Side) {
   const pool = idxs.filter((i) => plies(i) >= 3 && plies(i) <= 18 && ecoSideOK(i, side)); const src = pool.length ? pool : idxs.filter((i) => ecoSideOK(i, side))
@@ -45,7 +46,7 @@ export default function Queue() {
   if (!list.length) {
     return (
       <View style={{ flex: 1, backgroundColor: c.bg, padding: space.lg, gap: space.lg }}>
-        <Stack.Screen options={{ title }} />
+        <Stack.Screen options={{ title, ...taskHeader(title, q.task) }} />
         <Icon name="checkmark.seal.fill" color={c.good} size={34} />
         <T v="title2">Nothing is due right now</T>
         <Muted>{review ? 'Lines come back 1, 3, 7, 14 and 30 days after clean drills.' : 'No suitable lines here for that side.'}</Muted>
@@ -58,7 +59,7 @@ export default function Queue() {
     const nDone = fin.filter(Boolean).length
     return (
       <View style={{ flex: 1, backgroundColor: c.bg }}>
-        <Stack.Screen options={{ title }} />
+        <Stack.Screen options={{ title, ...taskHeader(title, q.task) }} />
         <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md }}>
           <T v="title">{nDone === list.length ? (review ? 'Review complete' : 'Practice complete') : 'Practice ended'}</T>
           <Muted>{`${nDone} of ${list.length} lines played`}</Muted>

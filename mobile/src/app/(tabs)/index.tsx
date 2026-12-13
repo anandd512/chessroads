@@ -2,18 +2,18 @@
 import React from 'react'
 import { Pressable, View } from 'react-native'
 import { router } from 'expo-router'
-import { Page, T, Card, Button, Tag, Stat, SectionTitle, Icon, Muted, Group, Row } from '@/ui/kit'
+import { Page, T, Card, Button, Tag, SectionTitle, Icon, Muted, Group, Row } from '@/ui/kit'
 import { font, space, useTheme } from '@/ui/theme'
 import { useProgress, save } from '@/lib/store'
 import { useAccount, track } from '@/lib/account'
-import { curSession, taskDone, taskLabel, taskKind, taskProg, endSession, bump, skipCarried, ratingText, ratingLabel, dueReviews, dueLines, planComplete, course, curPlan, switchCourse } from '@/lib/training'
-import { COURSES, THEMES, WEEKS } from '@/lib/content'
+import { curSession, taskDone, taskLabel, taskKind, taskProg, endSession, bump, skipCarried, planComplete, course, curPlan, switchCourse } from '@/lib/training'
+import { COURSES, WEEKS } from '@/lib/content'
 import { DAY, MAX_CARRY, hasProgress, progressSummary, Task } from '@/lib/progress'
 import { startTask } from '@/lib/nav'
 import { ask, toast } from '@/lib/dialogs'
 import { setLastSummary } from '@/lib/session'
 import { cpStatus, registerMine } from '@/lib/games'
-import { CpRow, StillOpen, GamesCard } from '@/ui/Progression'
+import { CpRow, StillOpen } from '@/ui/Progression'
 
 export default function Today() {
   const c = useTheme()
@@ -81,26 +81,16 @@ export default function Today() {
         <Button kind="plain" title={pendingStudy ? `End session (move ${nCarry} study task${nCarry > 1 ? 's' : ''} to next time)` : 'End session early'} onPress={endEarly} style={{ marginTop: space.sm }} />
       ) : null}
 
-      <SectionTitle>This week</SectionTitle>
-      <Card>
-        <T v="overline" color={c.brassInk}>Checkpoint</T>
+      <Card style={{ marginTop: space.lg }}>
+        <T v="overline" color={c.brassInk}>This week’s goal</T>
         <T v="headline">{wk.cp}</T>
         <CpRow r={cpStatus(s.wi)} />
-        <T v="overline" color={c.muted} style={{ marginTop: space.sm }}>Tactics themes</T>
-        <Muted>{wk.sets.length ? wk.sets.map((x) => THEMES[x][0]).join(', ') : 'Mixed rated puzzles'}</Muted>
       </Card>
       <StillOpen wi={s.wi} />
-      <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.sm }}>
-        <Stat value={ratingText()} label={ratingLabel()} />
-        <Stat value={dueReviews().length} label="Puzzles to review" />
-        <Stat value={dueLines().length} label="Lines due" />
-      </View>
-      <GamesCard />
 
       <Group style={{ marginTop: space.lg }}>
         <Row icon="map.fill" iconColor={c.brass} title={`${C.name}: the 24-week road`} subtitle="See every week, jump ahead or switch roads" onPress={() => router.push('/road')} />
       </Group>
-      <Muted style={{ marginTop: space.md, fontSize: 13 }}>{`Each week has 7 sessions, done in order whenever you sit down: sessions 1, 3 and 5 are tactics + study, 2 and 4 a ${C.tc[0]} game, 6 a ${C.tc[1]} game, and 7 review + study. About 30 minutes each${C.tc[1] === '30+0' ? ', a little more on long-game days' : ''}.`}</Muted>
     </Page>
   )
 }

@@ -8,6 +8,7 @@ import { bump } from '@/lib/training'
 import { backToToday } from '@/lib/nav'
 import { toast } from '@/lib/dialogs'
 import { useProgress } from '@/lib/store'
+import { taskHeader } from '@/ui/TaskHeader'
 
 export default function Game() {
   const c = useTheme(); const S = useProgress(); const { task, tc = '10+5' } = useLocalSearchParams<{ task?: string; tc?: string }>()
@@ -19,7 +20,7 @@ export default function Game() {
   ]
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <Stack.Screen options={{ title: 'Play and review' }} />
+      <Stack.Screen options={{ title: 'Play and review', ...taskHeader('Play and review', task) }} />
       <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md }}>
         <Muted>One rapid game, played with full attention, then a short review.</Muted>
         <Card style={{ gap: space.lg }}>

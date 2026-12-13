@@ -15,6 +15,7 @@ import { think, warmEngine } from '@/lib/engine'
 import { haptic } from '@/lib/device'
 import { sound } from '@/lib/sound'
 import { backToToday } from '@/lib/nav'
+import { taskHeader } from '@/ui/TaskHeader'
 
 const LABEL: Record<string, string> = { text: 'Read', demo: 'Demo', find: 'Find', quiz: 'Quiz', drill: 'Drill', sets: 'Puzzles' }
 const INTERACTIVE = (t: string) => t === 'quiz' || t === 'find' || t === 'demo' || t === 'drill'
@@ -57,7 +58,7 @@ export default function LessonScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <Stack.Screen options={{ title: L.title }} />
+      <Stack.Screen options={{ title: L.title, ...taskHeader(L.title, task) }} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: space.lg, paddingVertical: space.sm, gap: 6 }} accessibilityRole="tablist">
         {L.sections.map((x, i) => {
           const on = i === si, dn = rec.done.includes(i)

@@ -22,7 +22,7 @@ Consistency with the website and the backend is a hard requirement, because both
 
 ## Product and design decisions
 
-- **Same information architecture as the web.** Today, Openings, Tactics, Lessons and Progress tabs, so someone who uses both never has to relearn where things are.
+- **Same information architecture as the web.** Today, Train, Progress and You, so someone who uses both never has to relearn where things are.
 - **Today leads with one action.** A large "Up next" card opens the next unfinished task. The full session, the weekly checkpoint and stats sit below it (product review §5.1).
 - **Board screens put actions in thumb reach.** The verdict and coach sit under the board, and Hint, Solution, Try again and Next stay in a bar at the bottom, above the home indicator (review B25).
 - **The board.** Tap-to-move and drag. Touches that start on empty squares scroll the page (B26). Haptics for moves, captures, right and wrong answers. With VoiceOver on, every square is a button, and opponent moves are announced. Opponent moves animate, unless Reduce Motion is on.
@@ -88,7 +88,7 @@ You'll need an Apple Developer account. EAS creates the certificates and provisi
 
 - **Privacy policy URL:** `https://anandd512.github.io/chessroads/privacy.html`, which now has an iPhone and iPad app section.
 - **App Privacy labels:** email address, and "other user content" (training progress), linked to the user, used for app functionality only. No tracking.
-- **Account deletion (5.1.1(v)):** in the app, under Progress › Account › Delete account.
+- **Account deletion (5.1.1(v)):** in the app, under You › Account › Delete account.
 - **Encryption:** `usesNonExemptEncryption: false`, because the app only uses HTTPS.
 - **Licences:** Stockfish is GPLv3. The About screen credits it and links to the source code, and the whole project is public on GitHub. Keep it that way. Puzzles are CC0 (Lichess), and the fonts are SIL OFL.
 - **Screenshots:** Today, a puzzle with a refutation arrow, the opening trainer, an endgame drill, and Progress, in light and dark.
@@ -96,7 +96,7 @@ You'll need an Apple Developer account. EAS creates the certificates and provisi
 ## Layout
 
 ```
-src/app/            Screens (Expo Router). (tabs)/ holds Today, Openings, Tactics, Lessons and Progress
+src/app/            Screens (Expo Router). (tabs)/ holds Today, Train, Progress and You (Train shows src/ui/train: Tactics, Openings, Lessons)
 src/lib/chess.ts    Chess rules (port of the web core)
 src/lib/content.ts  Typed content and the lazily loaded encyclopedia
 src/lib/progress.ts Progress document: blank, migrate, mergeState (ports)

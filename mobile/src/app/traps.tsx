@@ -6,13 +6,14 @@ import { T, Card, Tag, Button, Muted } from '@/ui/kit'
 import { space, useTheme } from '@/ui/theme'
 import { TRAPS } from '@/lib/content'
 import { useProgress } from '@/lib/store'
+import { taskHeader } from '@/ui/TaskHeader'
 
 export default function Traps() {
   const c = useTheme(); const S = useProgress()
   const { task } = useLocalSearchParams<{ task?: string }>()
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 60 }} contentInsetAdjustmentBehavior="automatic">
-      <Stack.Screen options={{ title: 'Opening traps' }} />
+      <Stack.Screen options={{ title: 'Opening traps', ...taskHeader('Opening traps', task) }} />
       <Muted>Play through each trap. Know them from both sides: spring them on opponents, and never fall for them yourself.</Muted>
       {TRAPS.map((l) => (
         <Card key={l.id}>
