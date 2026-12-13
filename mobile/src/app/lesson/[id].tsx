@@ -13,6 +13,7 @@ import { PR, save, useProgress } from '@/lib/store'
 import { creditLesson, lessonTaskOpen } from '@/lib/training'
 import { think, warmEngine } from '@/lib/engine'
 import { haptic } from '@/lib/device'
+import { sound } from '@/lib/sound'
 import { backToToday } from '@/lib/nav'
 
 const LABEL: Record<string, string> = { text: 'Read', demo: 'Demo', find: 'Find', quiz: 'Quiz', drill: 'Drill', sets: 'Puzzles' }
@@ -49,7 +50,7 @@ export default function LessonScreen() {
     const missing = L.sections.map((_, i) => i).filter((i) => INTERACTIVE(L.sections[i].type) && !rec.done.includes(i))
     const was = rec.complete
     if (!finish()) { setNote({ tone: 'info', v: 'Almost there', t: `Finish part${missing.length > 1 ? 's' : ''} ${missing.map((i) => i + 1).join(', ')} to complete the lesson – tap the numbers above.` }); return }
-    if (!was) haptic.good()
+    if (!was) { haptic.good(); sound('lesson-pass') }
     if (lessonTaskOpen(L.id)) { setNote({ tone: 'info', v: 'Replay one exercise', t: 'You finished this lesson before. To count it for today’s session, replay any drill, quiz or demo above, then press Complete lesson.' }); return }
     setNote({ tone: 'good', v: 'Lesson complete', t: 'Come back to the drills any time – they are worth repeating.' })
   }
@@ -105,7 +106,7 @@ function QuizPart({ s, onDone }: { s: Extract<Section, { type: 'quiz' }>; onDone
       {s.options.map((o, i) => {
         const right = i === s.correct, picked = pick === i
         return (
-          <Pressable key={i} disabled={pick !== null} onPress={() => { setPick(i); if (right) { onDone(); haptic.good() } else haptic.bad() }} accessibilityRole="button"
+          <Pressable key={i} disabled={pick !== null} onPress={() => { setPick(i); if (right) { onDone(); haptic.good(); sound('correct') } else { haptic.bad(); sound('incorrect') } }} accessibilityRole="button"
             style={{ minHeight: 50, justifyContent: 'center', paddingHorizontal: space.md, paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: pick !== null ? (right ? c.good : picked ? c.bad : c.line) : c.line, backgroundColor: pick !== null ? (right ? c.goodSoft : picked ? c.badSoft : c.surface) : c.surface }}>
             <T v="callout" style={{ fontFamily: font.serif }}>{o}</T>
           </Pressable>
@@ -174,12 +175,12 @@ function FindPart({ s, onDone }: { s: Extract<Section, { type: 'find' }>; onDone
   async function onMove(mv: Move) {
     const san = strip(g.san(mv)); const ok = s.accept.map(strip).includes(san)
     g.make(mv); tick(); setMovable(null)
-    if (ok) { onDone(); haptic.good(); setCoach({ tone: 'good', v: san + ' ✓', t: (san === strip(s.best) ? '' : `Good move. The thematic idea is ${s.best}. `) + s.explain }); setState('result'); return }
+    if (ok) { onDone(); haptic.good(); sound('correct', 150); setCoach({ tone: 'good', v: san + ' ✓', t: (san === strip(s.best) ? '' : `Good move. The thematic idea is ${s.best}. `) + s.explain }); setState('result'); return }
     // Only call a move a mistake when the engine finds a concrete refutation. Otherwise it's simply not the lesson's idea.
     setCoach({ tone: 'info', v: 'Checking…', t: '' }); setState('checking'); const my = ++tok.current
     const r = await think(g, 550); if (!alive.current || my !== tok.current) return
     const v = r ? replyVerdict(g, r.move, r.score) : null
-    if (r && v && v.serious) { haptic.bad(); setArrows([{ from: r.move.from, to: r.move.to, color: c.arrowBad }]); setCoach({ tone: 'bad', v: 'Not quite', t: v.text }) }
+    if (r && v && v.serious) { haptic.bad(); sound('incorrect'); setArrows([{ from: r.move.from, to: r.move.to, color: c.arrowBad }]); setCoach({ tone: 'bad', v: 'Not quite', t: v.text }) }
     else setCoach({ tone: 'info', v: 'Not the idea of this lesson', t: 'A reasonable move, but this exercise is about the lesson’s idea. Re-read the prompt, then try again – or press Show answer.' })
     setState('result')
   }
@@ -208,8 +209,8 @@ function DrillPart({ s, onDone }: { s: Extract<Section, { type: 'drill' }>; onDo
   const alive = useRef(true); useEffect(() => { start(); return () => { alive.current = false } }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const say = (tone: Tone, v: string, t: string) => setCoach({ tone, v, t })
 
-  function win(msg?: string) { st.current.over = true; setMovable(null); PR().items[key] = true; save(); onDone(); haptic.good(); say('good', 'Success!', s.done + ' ' + (msg || '')) }
-  function lose(msg: string) { st.current.over = true; setMovable(null); haptic.bad(); say('bad', 'Not this time', msg + ' Press Restart and try again.') }
+  function win(msg?: string) { st.current.over = true; setMovable(null); PR().items[key] = true; save(); onDone(); haptic.good(); sound('game-win', 200); say('good', 'Success!', s.done + ' ' + (msg || '')) }
+  function lose(msg: string) { st.current.over = true; setMovable(null); haptic.bad(); sound('game-lose', 200); say('bad', 'Not this time', msg + ' Press Restart and try again.') }
   function check(m: Move, byUser: boolean) {
     const g = gRef.current; const status = g.status(); const userMoves = st.current.count
     const count = (pred: (p: number) => boolean) => { let n = 0; for (let q = 0; q < 128; q++) { if (q & 0x88) { q += 7; continue } if (pred(g.b[q])) n++ } return n }

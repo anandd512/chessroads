@@ -1,15 +1,17 @@
-// The chess board: glyph pieces, board colours and coordinates (Board settings), pieces that glide between squares,
+// The chess board: the Cburnett pieces (Wikimedia Commons, same set as the website), board colours and coordinates (Board settings), pieces that glide between squares,
 // drag with a lifted piece and a hover outline, a pop-out promotion column, and a move list you can step back
 // through. Touches that start on empty squares fall through, so a board inside a scroll view still scrolls (web
 // review B26). With VoiceOver on, every square is a button you can play from. Mirrors the website's BoardView.
 import React, { memo, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { AccessibilityInfo, Animated, Easing, LayoutChangeEvent, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native'
-import Svg, { Defs, Polygon, Polyline, RadialGradient, Rect, Stop } from 'react-native-svg'
+import Svg, { Defs, Polygon, Polyline, RadialGradient, Rect, Stop, SvgXml } from 'react-native-svg'
 import { router } from 'expo-router'
 import { Chess, Move, colorOf, typeOf, sqName, PNAME, Q, R, B, N } from '../lib/chess'
 import { haptic } from '../lib/device'
+import { sound, warmBoardSounds } from '../lib/sound'
 import { font, useTheme } from './theme'
 import { Icon } from './kit'
+import PIECES from '../content/pieces.json'
 import { BOARD_THEMES, BOARD_FX, animMs, useBoardPrefs } from './boardPrefs'
 
 export interface Arrow { from: number; to: number; color?: string }
@@ -29,20 +31,14 @@ export interface BoardProps {
 }
 
 
-// Solid glyphs (the "black" set) give the body; the outline glyphs give white pieces their edge.
-const SOLID: Record<number, string> = { 1: '♟︎', 2: '♞︎', 3: '♝︎', 4: '♜︎', 5: '♛︎', 6: '♚︎' }
-const OUTLINE: Record<number, string> = { 1: '♙︎', 2: '♘︎', 3: '♗︎', 4: '♖︎', 5: '♕︎', 6: '♔︎' }
-const WHITE_FILL = '#fbfbf8', INK = '#1d2433'
+// Pieces: the Cburnett set by Cburnett from Wikimedia Commons, BSD licence (licenses/PIECES.md). The map comes from
+// index.html (scripts/extract-content.mjs), so the app and the website draw the same pieces.
+const PCH = ' PNBRQK'
+const pcode = (p: number) => (colorOf(p) === 1 ? 'b' : 'w') + PCH[typeOf(p)]
+const SVG = PIECES as Record<string, string>
 
 export const PieceGlyph = memo(function PieceGlyph({ p, size }: { p: number; size: number }) {
-  const t = typeOf(p), black = colorOf(p) === 1
-  const st = { fontFamily: font.pieces, fontSize: size * 0.84, lineHeight: size, width: size, height: size, textAlign: 'center' as const, includeFontPadding: false }
-  return (
-    <View style={{ width: size, height: size }} pointerEvents="none">
-      <Text allowFontScaling={false} style={[st, { position: 'absolute', color: black ? INK : WHITE_FILL, textShadowColor: black ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.25)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0.5 }]}>{SOLID[t]}</Text>
-      {!black ? <Text allowFontScaling={false} style={[st, { position: 'absolute', color: INK }]}>{OUTLINE[t]}</Text> : null}
-    </View>
-  )
+  return <View style={{ width: size, height: size }} pointerEvents="none"><SvgXml xml={SVG[pcode(p)]} width={size} height={size} /></View>
 })
 
 // Identity for Chess objects, so a new game (a new puzzle, a restart) doesn't animate from the old position.
@@ -111,12 +107,15 @@ export function Board({ game: g, ply, orient: baseOrient, movable, arrows = [], 
   const last = g.lastMove()
   const lastKey = last ? `${posKey}:${last.from}-${last.to}` : ''
 
-  // Feedback for the move that produced the position: haptics by kind, and a VoiceOver announcement for replies.
+  useEffect(() => { warmBoardSounds() }, [])
+  // Feedback for the move that produced the position: a sound and haptics by kind (same choice of sound as the
+  // website's moveSound), and a VoiceOver announcement for replies.
   useEffect(() => {
     if (!last) return
+    const byUser = userMoved.current; userMoved.current = false
+    sound(!g.moves().length ? 'game-end' : g.inCheck() ? 'move-check' : last.flag === 'k' || last.flag === 'q' ? 'castle' : last.promo ? 'promote' : last.cap ? 'capture' : byUser ? 'move-self' : 'move-opponent')
     if (!g.moves().length) haptic.good(); else if (g.inCheck() || last.cap) haptic.capture()
     else if (last.flag === 'k' || last.flag === 'q') { haptic.move(); setTimeout(haptic.move, 90) } else haptic.move()
-    const byUser = userMoved.current; userMoved.current = false
     if (!byUser) AccessibilityInfo.announceForAccessibility(describeMove(g, last))
   }, [lastKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -205,7 +204,7 @@ export function Board({ game: g, ply, orient: baseOrient, movable, arrows = [], 
       const s = fns.current.sqAt(e.nativeEvent.locationX, e.nativeEvent.locationY - s0.sq * LIFT)
       if (s >= 0 && s !== d.from && s0.targets.includes(s)) { setDrag(null); fns.current.tryMove(d.from, s, 'drag'); return }
       // Dropped somewhere it can't go: fly back to its square.
-      if (s >= 0 && s !== d.from) haptic.bad()
+      if (s >= 0 && s !== d.from) { haptic.bad(); sound('illegal') }
       const home = fns.current.posOf(d.from); const G = s0.sq * GROW
       Animated.parallel([
         Animated.timing(ghost, { toValue: { x: home.x - (G - s0.sq) / 2, y: home.y - (G - s0.sq) / 2 }, duration: 160, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
@@ -351,11 +350,9 @@ function BarButton({ icon, label, onPress, disabled }: { icon: Parameters<typeof
 }
 
 /** SAN with small piece icons (figurine notation) or plain letters. */
-// Figurines: outline glyphs for White, solid for Black.
-const FIG = { w: { K: '♔︎', Q: '♕︎', R: '♖︎', B: '♗︎', N: '♘︎' }, b: { K: '♚︎', Q: '♛︎', R: '♜︎', B: '♝︎', N: '♞︎' } } as const
 function San({ san, color, fig, ink }: { san: string; color: 'w' | 'b'; fig: boolean; ink: string }) {
   const txt = (s: string, k: string) => <Text key={k} style={{ color: ink, fontFamily: font.sansBold, fontSize: 15 }}>{s}</Text>
-  const figure = (l: string, k: string) => <Text key={k} allowFontScaling={false} style={{ color: ink, fontFamily: font.pieces, fontSize: 17, marginRight: 1 }}>{FIG[color][l as keyof typeof FIG.w]}</Text>
+  const figure = (l: string, k: string) => <View key={k} style={{ marginRight: 1 }} accessible={false}><SvgXml xml={SVG[color + l]} width={18} height={18} /></View>
   if (!fig) return txt(san, 's')
   const out: React.ReactNode[] = []; let rest = san
   const m = /^([NBRQK])/.exec(rest); if (m) { out.push(figure(m[1], 'p')); rest = rest.slice(1) }

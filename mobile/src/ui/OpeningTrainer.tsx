@@ -9,6 +9,7 @@ import { Chess, Move } from '../lib/chess'
 import { Line, ALTS } from '../lib/content'
 import { finishLine, bump } from '../lib/training'
 import { haptic } from '../lib/device'
+import { sound } from '../lib/sound'
 
 export interface TrainerProps {
   line: Line
@@ -73,7 +74,7 @@ export function OpeningTrainer({ line, mode, task, label, onMode, onFinish, next
       setArrows([{ from: e.from, to: e.to }]); return
     }
     if (!s.errHere) s.mistakes++
-    s.errHere = true; haptic.bad()
+    s.errHere = true; haptic.bad(); sound('incorrect')
     say('bad', g.san(mv) + ' is not the repertoire move', `Play ${want}. ${line.moves[s.i][1] || ''}`)
     setArrows([{ from: e.from, to: e.to }]); tick()
   }

@@ -12,6 +12,7 @@ import { PR, save, useProgress } from '@/lib/store'
 import { recordPuzzle, pickRated, nextInSet, dueReviews, bump, taskProg, ratingText } from '@/lib/training'
 import { think, warmEngine } from '@/lib/engine'
 import { haptic } from '@/lib/device'
+import { sound } from '@/lib/sound'
 import { choose, toast } from '@/lib/dialogs'
 import { backToToday } from '@/lib/nav'
 import { MINE_META, registerMine, shortDate } from '@/lib/games'
@@ -84,6 +85,7 @@ export default function PuzzleScreen() {
     const tags = pz[4].split(' ').filter((t) => THEMES[t]).map((t) => THEMES[t][0])
     const me = MINE_META[pz[0]]
     const tagTxt = (tags.length ? 'Themes: ' + tags.join(', ') + '. ' : '') + (me ? (alt ? `Different from Stockfish’s ${me.b}, but just as strong. ` : `In your game you played ${me.s}. ${me.b} was stronger, by about ${(me.l / 100).toFixed(1)} pawns. `) : '')
+    sound(ok ? 'puzzle-correct' : 'puzzle-wrong', 150)
     if (ok) { haptic.good(); say('good', s.fails || s.hints ? 'Solved' : 'Solved first try', tagTxt + (kind === 'rated' ? `Puzzle rating ${ratingText()}.` : '')) }
     else say('bad', 'Added to your review queue', tagTxt + 'It will come back so you learn the pattern.' + (kind === 'rated' ? ` Puzzle rating ${ratingText()}.` : ''))
     setMode('done')

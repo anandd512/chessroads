@@ -10,6 +10,7 @@ import { Chess, moveText } from '@/lib/chess'
 import { OPENING_NAMES, eco, ecoFam, plies } from '@/lib/content'
 import { bump } from '@/lib/training'
 import { haptic } from '@/lib/device'
+import { sound } from '@/lib/sound'
 import { backToToday } from '@/lib/nav'
 
 function shuffle<T>(a: T[]): T[] { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
@@ -96,7 +97,7 @@ export default function Quiz() {
             const bc = picked ? (isAns ? c.good : isPick ? c.bad : c.line) : c.line
             return (
               <Pressable key={o} disabled={!!picked} accessibilityRole="button" accessibilityState={{ disabled: !!picked, selected: isPick }}
-                onPress={() => { setPicked(o); if (o === cur.answer) { setScore((s) => s + 1); haptic.good() } else haptic.bad() }}
+                onPress={() => { setPicked(o); if (o === cur.answer) { setScore((s) => s + 1); haptic.good(); sound('correct') } else { haptic.bad(); sound('incorrect') } }}
                 style={{ minHeight: 50, justifyContent: 'center', paddingHorizontal: space.md, borderRadius: 12, borderWidth: 1, borderColor: bc, backgroundColor: bg }}>
                 <T v="callout" style={{ fontFamily: font.serif }}>{o}</T>
               </Pressable>

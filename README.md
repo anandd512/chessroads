@@ -115,6 +115,8 @@ privacy.html                Privacy and terms (what accounts store, where, and f
 engine/                     Stockfish 19 light (single-threaded WebAssembly build) and its GPL licence
 icon-192.png                Favicon
 tools/validate-content.mjs  Content checker (development only)
+licenses/PIECES.md          Credit and licence for the chess pieces (Cburnett, Wikimedia Commons)
+sounds/                     Board and feedback sounds, one WAV per action (Kenney, CC0; see licenses/SOUNDS.md)
 backend/                    Azure Functions: passwordless sign-in and progress sync (see backend/README.md)
 mobile/                     The iPhone and iPad app (Expo). Same content, engine, progress format and account (see mobile/README.md)
 .nojekyll                   Tells GitHub Pages to serve the files as they are
@@ -145,4 +147,4 @@ The iOS app reads its content from this page. After editing content, also run `n
 
 ## Credits
 
-Puzzles from the [Lichess open database](https://database.lichess.org/) (CC0). Opening names follow the standard ECO classification. Engine: [Stockfish](https://stockfishchess.org/) 19, via the [stockfish.js](https://github.com/nmrugg/stockfish.js) WebAssembly build, licensed under the GNU GPL v3 (see `engine/COPYING.txt`; source code is available at those links).
+Puzzles from the [Lichess open database](https://database.lichess.org/) (CC0). Chess pieces: the Cburnett set by Cburnett from [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces), used under the BSD licence (see `licenses/PIECES.md`). Sounds: made from Kenney's [Impact Sounds](https://kenney.nl/assets/impact-sounds) and [Interface Sounds](https://kenney.nl/assets/interface-sounds), CC0 (see `licenses/SOUNDS.md`). Opening names follow the standard ECO classification. Engine: [Stockfish](https://stockfishchess.org/) 19, via the [stockfish.js](https://github.com/nmrugg/stockfish.js) WebAssembly build, licensed under the GNU GPL v3 (see `engine/COPYING.txt`; source code is available at those links).

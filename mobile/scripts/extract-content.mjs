@@ -6,9 +6,11 @@
 //   src/content/core.json    openings, traps, lessons (foundations, middlegame, endgame), alternative moves, puzzle sets
 //   src/content/eco.json     the opening encyclopedia (loaded lazily by the app)
 //   src/content/static.json  THEMES, THEME_GROUPS, OPENING_SETS, OPENING_NAMES, PLANS (one 24-week plan per road), COURSES, FEAT_IDEAS
+//   src/content/pieces.json  the board's piece set (Cburnett, Wikimedia Commons), so the app draws the same pieces
+//   assets/sounds/*.wav      the board and feedback sounds, copied from ../sounds (Kenney, CC0)
 //   assets/engine/engine.html  Stockfish 19 light (from ../engine) packed into one offline page
 // Run it again after changing content in index.html, then run `node ../tools/validate-content.mjs`.
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, copyFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { Buffer } from 'node:buffer'
 import { fileURLToPath } from 'node:url'
@@ -36,6 +38,18 @@ const names = ['THEMES', 'THEME_GROUPS', 'OPENING_SETS', 'OPENING_NAMES', 'PLANS
 const ctx = vm.createContext({})
 vm.runInContext(html.slice(start, end) + `;globalThis.__out={${names.join(',')}}`, ctx)
 writeFileSync(join(out, 'src', 'content', 'static.json'), JSON.stringify(ctx.__out))
+
+// 2b. The piece set: the PIECES map in the page's board code.
+const piecesMatch = /\nconst PIECES=(\{.*?\});\n/.exec(html)
+if (!piecesMatch) throw new Error('Could not find the PIECES map in index.html')
+const PIECES = JSON.parse(piecesMatch[1])
+if (Object.keys(PIECES).length !== 12) throw new Error('Expected 12 pieces in PIECES')
+writeFileSync(join(out, 'src', 'content', 'pieces.json'), JSON.stringify(PIECES))
+
+// 2c. Sounds: the same clips as the website.
+mkdirSync(join(out, 'assets', 'sounds'), { recursive: true })
+const sounds = readdirSync(join(root, 'sounds')).filter((f) => f.endsWith('.wav'))
+for (const f of sounds) copyFileSync(join(root, 'sounds', f), join(out, 'assets', 'sounds', f))
 
 // 3. The engine: the same Stockfish build the website uses, as one page the app runs in a hidden WebView.
 //    The WebAssembly binary is inlined as base64 and handed to the loader as `wasmBinary`, so nothing is fetched.
@@ -66,5 +80,5 @@ mkdirSync(join(out, 'assets', 'engine'), { recursive: true })
 writeFileSync(join(out, 'assets', 'engine', 'engine.html'), page)
 
 const kb = (s) => Math.round(Buffer.byteLength(s) / 1024) + ' KB'
-console.log('core.json', kb(JSON.stringify(core)), '· eco.json', kb(JSON.stringify(eco)), '· engine.html', kb(page))
+console.log('sounds', sounds.length, '· core.json', kb(JSON.stringify(core)), '· eco.json', kb(JSON.stringify(eco)), '· engine.html', kb(page))
 console.log('openings', core.openings.length, '· traps', core.traps.length, '· lessons', core.basics.length + core.mid.length + core.end.length, '· roads', Object.entries(ctx.__out.PLANS).map(([k, p]) => k + ' (' + p.length + ' weeks)').join(', '))

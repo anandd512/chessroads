@@ -12,6 +12,7 @@ import { OPENINGS, BASICS, MID, END, THEMES, SETS } from '@/lib/content'
 import { ratingText, ratingLabel, repertoireMastered } from '@/lib/training'
 import { useAccount, accountLabel, syncNow, flushCloud, signOutFlow, deleteAccountFlow, removeIdentityFlow, downloadAccountData, exportProgress, importProgress, authConfig, AuthConfig, signInMethodsText, PRIVACY_URL } from '@/lib/account'
 import { useDevicePrefs, setDevicePref } from '@/lib/device'
+import { sound } from '@/lib/sound'
 import { ask, toast } from '@/lib/dialogs'
 import { registerMine } from '@/lib/games'
 import { SkillCards, CheckpointList } from '@/ui/Progression'
@@ -86,6 +87,7 @@ export default function ProgressScreen() {
         <Row title="Auto-advance" subtitle="After a clean puzzle solve, move on automatically" right={<Switch value={!!S.set.auto} onValueChange={toggleSynced('auto')} trackColor={{ true: c.brass }} />} />
         <Row title="Calculation mode" subtitle="Play the whole line, including the replies, before checking" right={<Switch value={!!S.set.calc} onValueChange={toggleSynced('calc')} trackColor={{ true: c.brass }} />} />
         <Row title="Board" subtitle="Colours, pieces, coordinates and the move list" onPress={() => router.push('/board')} />
+        <Row title="Sound" subtitle="Moves, captures and right or wrong answers" right={<Switch value={S.set.sound !== false} onValueChange={(v) => { S.set.sound = v; S.setAt = Date.now(); save(); if (v) sound('move-self') }} trackColor={{ true: c.brass }} />} />
         <Row title="Haptics" subtitle="On this device" right={<Switch value={dev.haptics} onValueChange={(v) => setDevicePref('haptics', v)} trackColor={{ true: c.brass }} />} />
       </Group>
 

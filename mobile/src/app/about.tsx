@@ -19,6 +19,8 @@ export default function About() {
         <Row title="Puzzles" subtitle="Lichess open database (CC0)" onPress={open('https://database.lichess.org/')} />
         <Row title="Engine" subtitle="Stockfish 19 via stockfish.js · GNU GPL v3" onPress={open('https://github.com/nmrugg/stockfish.js')} />
         <Row title="Stockfish source code" subtitle="github.com/official-stockfish/Stockfish" onPress={open('https://github.com/official-stockfish/Stockfish')} />
+        <Row title="Chess pieces" subtitle="Cburnett set, Wikimedia Commons · BSD licence" onPress={open('https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces')} />
+        <Row title="Sounds" subtitle="Kenney, Impact and Interface Sounds · CC0" onPress={open('https://kenney.nl/assets/interface-sounds')} />
         <Row title="Opening names" subtitle="Standard ECO classification" />
         <Row title="Fonts" subtitle="Bricolage Grotesque, Literata, Noto Sans Symbols 2 (SIL Open Font License)" />
       </Group>
